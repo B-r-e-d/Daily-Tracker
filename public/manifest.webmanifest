@@ -1,0 +1,17 @@
+{
+  "name": "Daily Tracker — Food, Protein & Mood",
+  "short_name": "Daily Tracker",
+  "description": "Fast local-first daily food, protein, and mood tracker with Material 3 design.",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#6750A4",
+  "background_color": "#FEF7FF",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
