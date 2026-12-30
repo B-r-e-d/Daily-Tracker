@@ -13,7 +13,7 @@ import { SegmentedButton } from '../../components/m3/SegmentedButton';
 import type { TrendPoint } from '../../domain/stats';
 import type { StatsMetric } from './StatsTab';
 
-type ChartMetric = 'calories' | 'protein' | 'steps';
+type ChartMetric = 'calories' | 'protein' | 'steps' | 'mood';
 
 interface RollingTrendCardProps {
   points: TrendPoint[];
@@ -30,8 +30,11 @@ export const RollingTrendCard: React.FC<RollingTrendCardProps> = ({
 
   // Show only days from first logged day to last logged day so chart is crisp and readable
   const activePoints = useMemo(() => {
-    const hasValue = (p: TrendPoint) =>
-      activeMetric === 'steps' ? p.steps !== null : p.calories !== null;
+    const hasValue = (p: TrendPoint) => {
+      if (activeMetric === 'steps') return p.steps !== null;
+      if (activeMetric === 'mood') return p.mood !== null;
+      return p.calories !== null;
+    };
     const firstIdx = points.findIndex(hasValue);
     if (firstIdx === -1) return [];
     let lastIdx = points.length - 1;
@@ -44,15 +47,25 @@ export const RollingTrendCard: React.FC<RollingTrendCardProps> = ({
       ? 'rollingCalories'
       : activeMetric === 'protein'
         ? 'rollingProtein'
-        : 'rollingSteps';
+        : activeMetric === 'steps'
+          ? 'rollingSteps'
+          : 'rollingMood';
   const targetKey =
     activeMetric === 'calories'
       ? 'calorieTarget'
       : activeMetric === 'protein'
         ? 'proteinTarget'
-        : 'stepTarget';
+        : activeMetric === 'steps'
+          ? 'stepTarget'
+          : 'moodTarget';
   const unit =
-    activeMetric === 'calories' ? 'kcal' : activeMetric === 'protein' ? 'g' : 'steps';
+    activeMetric === 'calories'
+      ? 'kcal'
+      : activeMetric === 'protein'
+        ? 'g'
+        : activeMetric === 'steps'
+          ? 'steps'
+          : '/ 10';
 
   return (
     <Card variant="filled" padding={18} style={{ marginBottom: 16 }}>
@@ -71,7 +84,9 @@ export const RollingTrendCard: React.FC<RollingTrendCardProps> = ({
             7-Day Rolling Trend
           </h3>
           <div className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-            Dashed line shows active goal (steps on split dates)
+            {activeMetric === 'mood'
+              ? '1–10 rolling mood average (dashed line at 7/10)'
+              : 'Dashed line shows active goal (steps on split dates)'}
           </div>
         </div>
         {selectedMetric === 'all' && (
@@ -84,6 +99,7 @@ export const RollingTrendCard: React.FC<RollingTrendCardProps> = ({
               { value: 'calories', label: 'Cal' },
               { value: 'protein', label: 'Prot' },
               { value: 'steps', label: 'Steps' },
+              { value: 'mood', label: 'Mood' },
             ]}
           />
         )}
@@ -102,7 +118,9 @@ export const RollingTrendCard: React.FC<RollingTrendCardProps> = ({
         >
           {activeMetric === 'steps'
             ? 'Log at least 3 days of steps to see your 7-day rolling trend chart.'
-            : 'Log at least 3 days of meals to see your 7-day rolling trend chart.'}
+            : activeMetric === 'mood'
+              ? 'Rate at least 3 days to see your 7-day rolling mood trend.'
+              : 'Log at least 3 days of meals to see your 7-day rolling trend chart.'}
         </div>
       ) : (
         <div style={{ width: '100%', height: 220 }}>
@@ -114,7 +132,10 @@ export const RollingTrendCard: React.FC<RollingTrendCardProps> = ({
                 tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
                 minTickGap={24}
               />
-              <YAxis tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }} />
+              <YAxis
+                domain={activeMetric === 'mood' ? [1, 10] : ['auto', 'auto']}
+                tick={{ fill: 'var(--md-sys-color-on-surface-variant)', fontSize: 11 }}
+              />
               <Tooltip
                 contentStyle={{
                   backgroundColor: 'var(--md-sys-color-surface-container-high)',

@@ -55,12 +55,15 @@ export interface TrendPoint {
   calories: number | null;
   protein: number | null;
   steps: number | null;
+  mood: number | null;
   rollingCalories: number | null;
   rollingProtein: number | null;
   rollingSteps: number | null;
+  rollingMood: number | null;
   calorieTarget: number;
   proteinTarget: number;
   stepTarget: number;
+  moodTarget: number;
 }
 
 export interface MoodCorrelation {
@@ -203,17 +206,21 @@ export function buildDailyStats(
 
 function getMetricStatus(
   d: DailyStats,
-  targetType: 'calories' | 'protein' | 'steps' | 'all'
+  targetType: 'calories' | 'protein' | 'steps' | 'mood' | 'all'
 ): GradeStatus | null {
   if (targetType === 'calories') return d.hasFood ? (d.calorieGrade?.status ?? null) : null;
   if (targetType === 'protein') return d.hasFood ? (d.proteinGrade?.status ?? null) : null;
   if (targetType === 'steps') return d.steps !== null ? (d.stepGrade?.status ?? null) : null;
+  if (targetType === 'mood') {
+    if (!d.rating || typeof d.rating.score !== 'number') return null;
+    return d.rating.score >= 7 ? 'green' : d.rating.score >= 5 ? 'amber' : 'red';
+  }
   return d.masterGrade.status;
 }
 
 export function computeStreaksAndHitRate(
   days: DailyStats[],
-  targetType: 'calories' | 'protein' | 'steps' | 'all'
+  targetType: 'calories' | 'protein' | 'steps' | 'mood' | 'all'
 ): StreakSummary {
   let longest = 0;
   let running = 0;
@@ -271,6 +278,9 @@ export function computeRollingTrend(days: DailyStats[], windowSize = 7): TrendPo
     const windowDays = days.slice(start, idx + 1);
     const foodSlice = windowDays.filter((item) => item.hasFood);
     const stepSlice = windowDays.filter((item) => item.steps !== null);
+    const moodSlice = windowDays.filter(
+      (item) => item.rating && typeof item.rating.score === 'number'
+    );
 
     const rollingCalories =
       foodSlice.length > 0
@@ -284,6 +294,13 @@ export function computeRollingTrend(days: DailyStats[], windowSize = 7): TrendPo
       stepSlice.length > 0
         ? Math.round(stepSlice.reduce((s, item) => s + (item.steps ?? 0), 0) / stepSlice.length)
         : null;
+    const rollingMood =
+      moodSlice.length > 0
+        ? Math.round(
+            (moodSlice.reduce((s, item) => s + (item.rating?.score ?? 0), 0) / moodSlice.length) *
+              10
+          ) / 10
+        : null;
 
     return {
       date: d.date,
@@ -291,12 +308,15 @@ export function computeRollingTrend(days: DailyStats[], windowSize = 7): TrendPo
       calories: d.hasFood ? d.calories : null,
       protein: d.hasFood ? d.protein : null,
       steps: d.steps,
+      mood: d.rating && typeof d.rating.score === 'number' ? d.rating.score : null,
       rollingCalories,
       rollingProtein,
       rollingSteps,
+      rollingMood,
       calorieTarget: d.calorieGoal.targetCalories,
       proteinTarget: d.proteinTarget,
       stepTarget: d.stepTarget,
+      moodTarget: 7,
     };
   });
 }

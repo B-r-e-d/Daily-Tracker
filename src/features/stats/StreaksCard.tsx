@@ -10,6 +10,7 @@ interface StreaksCardProps {
   calories: StreakSummary;
   protein: StreakSummary;
   steps: StreakSummary;
+  mood: StreakSummary;
 }
 
 export const StreaksCard: React.FC<StreaksCardProps> = ({
@@ -18,20 +19,23 @@ export const StreaksCard: React.FC<StreaksCardProps> = ({
   calories,
   protein,
   steps,
+  mood,
 }) => {
   const items =
     metric === 'all'
       ? [
-          { title: 'Overall', data: all },
-          { title: 'Calories', data: calories },
-          { title: 'Protein', data: protein },
-          { title: 'Steps', data: steps },
+          { title: 'Overall', data: all, subtitle: 'on target' },
+          { title: 'Calories', data: calories, subtitle: 'on target' },
+          { title: 'Protein', data: protein, subtitle: 'on target' },
+          { title: 'Steps', data: steps, subtitle: 'on target' },
         ]
       : metric === 'calories'
-        ? [{ title: 'Calories', data: calories }]
+        ? [{ title: 'Calories', data: calories, subtitle: 'on target' }]
         : metric === 'protein'
-          ? [{ title: 'Protein', data: protein }]
-          : [{ title: 'Steps', data: steps }];
+          ? [{ title: 'Protein', data: protein, subtitle: 'on target' }]
+          : metric === 'steps'
+            ? [{ title: 'Steps', data: steps, subtitle: 'on target' }]
+            : [{ title: 'Mood (7+ / 10)', data: mood, subtitle: 'rated 7+' }];
 
   return (
     <Card variant="filled" padding={18} style={{ marginBottom: 16 }}>
@@ -49,7 +53,7 @@ export const StreaksCard: React.FC<StreaksCardProps> = ({
           gap: 12,
         }}
       >
-        {items.map(({ title, data }) => (
+        {items.map(({ title, data, subtitle }) => (
           <div
             key={title}
             style={{
@@ -66,7 +70,7 @@ export const StreaksCard: React.FC<StreaksCardProps> = ({
                 {data.hitRatePct}%
               </span>
               <span className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-                on target
+                {subtitle}
               </span>
             </div>
             <div className="md-label-medium" style={{ marginTop: 8, display: 'flex', flexDirection: 'column', gap: 3 }}>

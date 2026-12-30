@@ -1,6 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { SegmentedButton } from '../../components/m3/SegmentedButton';
+import { Beef, ChevronLeft, ChevronRight, Flame, Footprints, LayoutGrid, Smile } from 'lucide-react';
 import { getAllDatesInYear } from '../../domain/dateUtils';
 import { DEFAULT_GOAL_CONFIG, getMoodColor } from '../../domain/goals';
 import {
@@ -11,7 +10,7 @@ import {
   type DailyStats,
 } from '../../domain/stats';
 import type { DayRating, GoalConfig, MealEntry } from '../../domain/types';
-import { triggerTap } from '../../native/feedback';
+import { triggerTap, triggerToggle } from '../../native/feedback';
 import { useStorage } from '../../storage/StorageContext';
 import { DayDetailSheet } from './DayDetailSheet';
 import { HistorySearch } from './HistorySearch';
@@ -22,7 +21,19 @@ import { StreaksCard } from './StreaksCard';
 import { WeightTrendCard } from './WeightTrendCard';
 import { ZoomableHeatmap } from './ZoomableHeatmap';
 
-export type StatsMetric = 'all' | 'calories' | 'protein' | 'steps';
+export type StatsMetric = 'all' | 'calories' | 'protein' | 'steps' | 'mood';
+
+const METRIC_CHIPS: Array<{
+  value: StatsMetric;
+  label: string;
+  icon: React.ReactNode;
+}> = [
+  { value: 'all', label: 'All', icon: <LayoutGrid size={15} /> },
+  { value: 'calories', label: 'Calories', icon: <Flame size={15} /> },
+  { value: 'protein', label: 'Protein', icon: <Beef size={15} /> },
+  { value: 'steps', label: 'Steps', icon: <Footprints size={15} /> },
+  { value: 'mood', label: 'Mood', icon: <Smile size={15} /> },
+];
 
 function formatMasterDetailLine(day: DailyStats): string {
   const parts: string[] = [];
@@ -84,6 +95,7 @@ export const StatsTab: React.FC = () => {
   const calStreaks = useMemo(() => computeStreaksAndHitRate(dailyStats, 'calories'), [dailyStats]);
   const protStreaks = useMemo(() => computeStreaksAndHitRate(dailyStats, 'protein'), [dailyStats]);
   const stepStreaks = useMemo(() => computeStreaksAndHitRate(dailyStats, 'steps'), [dailyStats]);
+  const moodStreaks = useMemo(() => computeStreaksAndHitRate(dailyStats, 'mood'), [dailyStats]);
   const trendPoints = useMemo(() => computeRollingTrend(dailyStats, 7), [dailyStats]);
   const moodCorrelation = useMemo(() => computeMoodCorrelation(dailyStats), [dailyStats]);
 
@@ -94,12 +106,15 @@ export const StatsTab: React.FC = () => {
         ? 'Calories Heatmap'
         : metric === 'protein'
           ? 'Protein Heatmap'
-          : 'Steps Heatmap';
+          : metric === 'steps'
+            ? 'Steps Heatmap'
+            : 'Mood Heatmap';
 
   return (
     <div className="m3-fade-scale">
       {/* Year Selector */}
       <div
+        className="m3-amoled-border"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -145,19 +160,61 @@ export const StatsTab: React.FC = () => {
         }}
       />
 
-      {/* Unified Metric Toggle */}
-      <div style={{ marginBottom: 14 }}>
-        <SegmentedButton<StatsMetric>
-          ariaLabel="Stats metric"
-          value={metric}
-          onChange={setMetric}
-          options={[
-            { value: 'all', label: 'All' },
-            { value: 'calories', label: 'Calories' },
-            { value: 'protein', label: 'Protein' },
-            { value: 'steps', label: 'Steps' },
-          ]}
-        />
+      {/* Scrollable Material 3 Filter Chip Strip */}
+      <div
+        role="radiogroup"
+        aria-label="Stats metric"
+        className="m3-chip-strip"
+        style={{
+          display: 'flex',
+          gap: 8,
+          overflowX: 'auto',
+          scrollbarWidth: 'none',
+          padding: '2px 0',
+          marginBottom: 14,
+        }}
+      >
+        {METRIC_CHIPS.map((chip) => {
+          const selected = metric === chip.value;
+          return (
+            <button
+              key={chip.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              className="m3-state"
+              onPointerDown={() => {
+                if (!selected) triggerToggle();
+              }}
+              onClick={() => setMetric(chip.value)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                minHeight: 38,
+                padding: '0 14px',
+                borderRadius: 'var(--md-sys-shape-corner-full)',
+                border: selected
+                  ? '1px solid transparent'
+                  : '1px solid var(--md-sys-color-outline-variant)',
+                backgroundColor: selected
+                  ? 'var(--md-sys-color-secondary-container)'
+                  : 'var(--md-sys-color-surface-container-low)',
+                color: selected
+                  ? 'var(--md-sys-color-on-secondary-container)'
+                  : 'var(--md-sys-color-on-surface-variant)',
+                fontSize: '0.85rem',
+                fontWeight: selected ? 600 : 500,
+                cursor: 'pointer',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
+              }}
+            >
+              {chip.icon}
+              <span>{chip.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* 1. Unified Master / Metric Heatmap */}
@@ -220,13 +277,25 @@ export const StatsTab: React.FC = () => {
             };
           }
 
-          // Steps
-          if (typeof day.steps !== 'number') return { status: null };
+          if (metric === 'steps') {
+            if (typeof day.steps !== 'number') return { status: null };
+            return {
+              status: day.stepGrade?.status ?? null,
+              intensity: day.stepGrade?.intensity,
+              shortValue: day.steps >= 1000 ? `${(day.steps / 1000).toFixed(1)}k` : `${day.steps}`,
+              detailLine: `${day.steps.toLocaleString()} / ${day.stepTarget.toLocaleString()} steps`,
+            };
+          }
+
+          // Mood (10-shade continuous gradient)
+          if (typeof day.rating?.score !== 'number') return { status: null };
           return {
-            status: day.stepGrade?.status ?? null,
-            intensity: day.stepGrade?.intensity,
-            shortValue: day.steps >= 1000 ? `${(day.steps / 1000).toFixed(1)}k` : `${day.steps}`,
-            detailLine: `${day.steps.toLocaleString()} / ${day.stepTarget.toLocaleString()} steps`,
+            status: day.moodGrade,
+            moodScore: day.rating.score,
+            shortValue: `${day.rating.score}/10`,
+            detailLine: day.rating.note
+              ? `${day.rating.score}/10 · ${day.rating.note}`
+              : `Rated ${day.rating.score}/10`,
           };
         }}
         onSelectDay={setSelectedDay}
@@ -239,6 +308,7 @@ export const StatsTab: React.FC = () => {
         calories={calStreaks}
         protein={protStreaks}
         steps={stepStreaks}
+        mood={moodStreaks}
       />
 
       {/* 3. 7-Day Rolling Trend */}

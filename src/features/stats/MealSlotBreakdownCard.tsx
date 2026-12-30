@@ -15,7 +15,7 @@ const SLOT_STYLE: Record<MealSlot, { label: string; color: string }> = {
   breakfast: { label: 'Breakfast', color: 'var(--md-sys-color-primary)' },
   lunch: { label: 'Lunch', color: 'var(--md-sys-color-tertiary)' },
   dinner: { label: 'Dinner', color: 'var(--md-sys-color-secondary)' },
-  extra: { label: 'Extra', color: 'var(--semantic-amber-mid)' },
+  extra: { label: 'Extra / Snacks', color: 'var(--semantic-amber-mid)' },
 };
 
 export const MealSlotBreakdownCard: React.FC<MealSlotBreakdownCardProps> = ({ meals }) => {
@@ -40,23 +40,34 @@ export const MealSlotBreakdownCard: React.FC<MealSlotBreakdownCardProps> = ({ me
           justifyContent: 'space-between',
           gap: 10,
           marginBottom: 14,
-          flexWrap: 'wrap',
+          flexWrap: 'nowrap',
         }}
       >
-        <h3 className="md-title-medium" style={{ margin: 0 }}>
-          Meal-Slot Calorie Split
+        <h3
+          className="md-title-medium"
+          style={{
+            margin: 0,
+            whiteSpace: 'nowrap',
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            minWidth: 0,
+          }}
+        >
+          Meal-Slot Split
         </h3>
-        <SegmentedButton<Period>
-          compact
-          ariaLabel="Breakdown period"
-          value={period}
-          onChange={setPeriod}
-          options={[
-            { value: '7d', label: '7d' },
-            { value: '30d', label: '30d' },
-            { value: 'year', label: 'Year' },
-          ]}
-        />
+        <div style={{ flexShrink: 0 }}>
+          <SegmentedButton<Period>
+            compact
+            ariaLabel="Breakdown period"
+            value={period}
+            onChange={setPeriod}
+            options={[
+              { value: '7d', label: '7d' },
+              { value: '30d', label: '30d' },
+              { value: 'year', label: 'Year' },
+            ]}
+          />
+        </div>
       </div>
 
       {!hasData ? (
@@ -77,7 +88,7 @@ export const MealSlotBreakdownCard: React.FC<MealSlotBreakdownCardProps> = ({ me
           <div
             style={{
               display: 'flex',
-              height: 18,
+              height: 16,
               borderRadius: 9999,
               overflow: 'hidden',
               backgroundColor: 'var(--md-sys-color-surface-container-highest)',
@@ -99,7 +110,7 @@ export const MealSlotBreakdownCard: React.FC<MealSlotBreakdownCardProps> = ({ me
             )}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
             {breakdown.map((b) => (
               <div
                 key={b.slot}
@@ -107,24 +118,43 @@ export const MealSlotBreakdownCard: React.FC<MealSlotBreakdownCardProps> = ({ me
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  padding: '8px 12px',
+                  gap: 12,
+                  padding: '10px 14px',
                   borderRadius: 12,
                   backgroundColor: 'var(--md-sys-color-surface-container-low)',
                 }}
               >
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }} className="md-label-large">
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 10,
+                    minWidth: 0,
+                    whiteSpace: 'nowrap',
+                  }}
+                  className="md-label-large"
+                >
                   <span
                     style={{
                       width: 10,
                       height: 10,
                       borderRadius: 9999,
                       backgroundColor: SLOT_STYLE[b.slot].color,
+                      flexShrink: 0,
                     }}
                   />
                   {SLOT_STYLE[b.slot].label}
                 </span>
-                <span className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
-                  <strong>{b.pct}%</strong> · {b.avgKcal} kcal/d
+                <span
+                  className="md-label-large"
+                  style={{
+                    color: 'var(--md-sys-color-on-surface-variant)',
+                    whiteSpace: 'nowrap',
+                    fontVariantNumeric: 'tabular-nums',
+                    flexShrink: 0,
+                  }}
+                >
+                  <strong style={{ color: 'var(--md-sys-color-on-surface)' }}>{b.pct}%</strong> · {b.avgKcal.toLocaleString()} kcal/d
                 </span>
               </div>
             ))}

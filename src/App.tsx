@@ -29,11 +29,17 @@ const AppShell: React.FC<{
   const [date, setDate] = useState<string>(() => todayKey());
 
   if (!setupPrefs.setupComplete) {
-    return <OnboardingWizard onComplete={() => setActiveTab('food')} />;
+    return (
+      <>
+        <div className="m3-top-safe-scrim" aria-hidden="true" />
+        <OnboardingWizard onComplete={() => setActiveTab('food')} />
+      </>
+    );
   }
 
   return (
     <>
+      <div className="m3-top-safe-scrim" aria-hidden="true" />
       <ElasticScrollContainer className="app-shell">
         {activeTab === 'food' && <FoodTab key="tab-food" date={date} onDateChange={setDate} />}
         {activeTab === 'day' && <DayTab key="tab-day" date={date} onDateChange={setDate} />}
