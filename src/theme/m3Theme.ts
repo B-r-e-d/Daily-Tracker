@@ -86,12 +86,12 @@ export function generateM3Tokens(
   if (resolvedDark && isAmoled) {
     tokens['--md-sys-color-surface'] = '#000000';
     tokens['--md-sys-color-background'] = '#000000';
-    tokens['--md-sys-color-surface-container-lowest'] = '#050507';
-    tokens['--md-sys-color-surface-container-low'] = '#0D0E11';
-    tokens['--md-sys-color-surface-container'] = '#13151A';
-    tokens['--md-sys-color-surface-container-high'] = '#1B1D24';
-    tokens['--md-sys-color-surface-container-highest'] = '#242731';
-    tokens['--md-sys-color-outline-variant'] = '#2E323D';
+    tokens['--md-sys-color-surface-container-lowest'] = '#000000';
+    tokens['--md-sys-color-surface-container-low'] = '#000000';
+    tokens['--md-sys-color-surface-container'] = '#000000';
+    tokens['--md-sys-color-surface-container-high'] = '#0B0B0D';
+    tokens['--md-sys-color-surface-container-highest'] = '#16161A';
+    tokens['--md-sys-color-outline-variant'] = '#23252C';
   }
 
   // Semantic heatmap & grading colors tuned for Light / Dark / AMOLED readability

@@ -336,7 +336,7 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
         style={{
           position: 'fixed',
           right: 'max(20px, calc((100vw - 680px) / 2 + 16px))',
-          bottom: 'calc(var(--nav-height) + 18px + env(safe-area-inset-bottom, 0px))',
+          bottom: 'calc(var(--nav-height) + 18px + var(--safe-bottom))',
           zIndex: 40,
         }}
       >

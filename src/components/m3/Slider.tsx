@@ -1,5 +1,10 @@
-import React, { useEffect, useState } from 'react';
-import { triggerSliderTick } from '../../native/feedback';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  triggerSliderEnd,
+  triggerSliderStart,
+  triggerSliderTick,
+  triggerTap,
+} from '../../native/feedback';
 
 interface SliderProps {
   label: string;
@@ -25,6 +30,11 @@ export const Slider: React.FC<SliderProps> = ({
   const [effectiveMax, setEffectiveMax] = useState(Math.max(initialMax, value));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(String(value));
+  const lastValRef = useRef<number>(value);
+
+  useEffect(() => {
+    lastValRef.current = value;
+  }, [value]);
 
   useEffect(() => {
     if (value > effectiveMax) {
@@ -106,6 +116,7 @@ export const Slider: React.FC<SliderProps> = ({
             type="button"
             aria-label={`Edit ${label}`}
             className="m3-state"
+            onPointerDown={() => triggerTap()}
             onClick={() => {
               setDraft(String(value));
               setEditing(true);
@@ -137,9 +148,15 @@ export const Slider: React.FC<SliderProps> = ({
         step={step}
         value={value}
         style={{ '--slider-pct': `${pct}%` } as React.CSSProperties}
+        onPointerDown={() => triggerSliderStart()}
+        onPointerUp={() => triggerSliderEnd()}
         onChange={(e) => {
-          triggerSliderTick();
-          onChange(Number(e.target.value));
+          const next = Number(e.target.value);
+          if (next !== lastValRef.current) {
+            lastValRef.current = next;
+            triggerSliderTick();
+          }
+          onChange(next);
         }}
       />
     </div>

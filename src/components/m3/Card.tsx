@@ -9,6 +9,7 @@ export const Card: React.FC<CardProps> = ({
   variant = 'filled',
   padding = 20,
   style,
+  className = '',
   children,
   ...rest
 }) => {
@@ -21,6 +22,7 @@ export const Card: React.FC<CardProps> = ({
 
   return (
     <div
+      className={`m3-card ${className}`.trim()}
       style={{
         backgroundColor: bg,
         color: 'var(--md-sys-color-on-surface)',

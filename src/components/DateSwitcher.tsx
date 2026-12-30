@@ -1,6 +1,7 @@
 import React, { useRef } from 'react';
 import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatReadableDate, shiftDateKey } from '../domain/dateUtils';
+import { triggerTap } from '../native/feedback';
 
 interface DateSwitcherProps {
   date: string;
@@ -14,13 +15,14 @@ export const DateSwitcher: React.FC<DateSwitcherProps> = ({ date, onChange }) =>
     <div
       style={{
         position: 'sticky',
-        top: 0,
+        top: 'var(--safe-top)',
         zIndex: 20,
         padding: '8px 0 12px',
-        backgroundColor: 'var(--md-sys-color-background)',
+        backgroundColor: 'var(--md-sys-color-surface)',
       }}
     >
       <div
+        className="m3-amoled-border"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -34,6 +36,7 @@ export const DateSwitcher: React.FC<DateSwitcherProps> = ({ date, onChange }) =>
           type="button"
           aria-label="Previous day"
           className="m3-state"
+          onPointerDown={() => triggerTap()}
           onClick={() => onChange(shiftDateKey(date, -1))}
           style={{
             width: 44,
@@ -54,6 +57,7 @@ export const DateSwitcher: React.FC<DateSwitcherProps> = ({ date, onChange }) =>
           type="button"
           aria-label="Pick date"
           className="m3-state"
+          onPointerDown={() => triggerTap()}
           onClick={() => {
             const el = inputRef.current;
             if (!el) return;
@@ -102,6 +106,7 @@ export const DateSwitcher: React.FC<DateSwitcherProps> = ({ date, onChange }) =>
           type="button"
           aria-label="Next day"
           className="m3-state"
+          onPointerDown={() => triggerTap()}
           onClick={() => onChange(shiftDateKey(date, 1))}
           style={{
             width: 44,

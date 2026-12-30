@@ -27,8 +27,8 @@ export function NavigationBar<T extends string>({
         right: 0,
         bottom: 0,
         zIndex: 50,
-        minHeight: 'calc(var(--nav-height) + env(safe-area-inset-bottom, 0px))',
-        paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))',
+        minHeight: 'calc(var(--nav-height) + var(--safe-bottom))',
+        paddingBottom: 'max(8px, var(--safe-bottom))',
         paddingTop: 4,
         backgroundColor: 'var(--md-sys-color-surface-container)',
         borderTop: '1px solid var(--md-sys-color-outline-variant)',
@@ -53,10 +53,10 @@ export function NavigationBar<T extends string>({
               type="button"
               className="m3-nav-btn"
               aria-current={active ? 'page' : undefined}
-              onClick={() => {
+              onPointerDown={() => {
                 if (!active) triggerTap();
-                onSelect(item.id);
               }}
+              onClick={() => onSelect(item.id)}
               style={{
                 display: 'flex',
                 flexDirection: 'column',

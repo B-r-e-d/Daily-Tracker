@@ -26,13 +26,13 @@ const baseStyle: React.CSSProperties = {
   flexShrink: 0,
 };
 
-function wrapClick(
-  onClick: React.MouseEventHandler<HTMLButtonElement> | undefined,
+function wrapPointerDown(
+  onPointerDown: React.PointerEventHandler<HTMLButtonElement> | undefined,
   disabled: boolean | undefined
-): React.MouseEventHandler<HTMLButtonElement> {
+): React.PointerEventHandler<HTMLButtonElement> {
   return (e) => {
     if (!disabled) triggerTap();
-    onClick?.(e);
+    onPointerDown?.(e);
   };
 }
 
@@ -43,13 +43,13 @@ export const FilledButton: React.FC<ButtonProps> = ({
   style,
   children,
   className = '',
-  onClick,
+  onPointerDown,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
-    onClick={wrapClick(onClick, disabled)}
+    onPointerDown={wrapPointerDown(onPointerDown, disabled)}
     style={{
       ...baseStyle,
       width: fullWidth ? '100%' : undefined,
@@ -76,13 +76,13 @@ export const TonalButton: React.FC<ButtonProps> = ({
   style,
   children,
   className = '',
-  onClick,
+  onPointerDown,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
-    onClick={wrapClick(onClick, disabled)}
+    onPointerDown={wrapPointerDown(onPointerDown, disabled)}
     style={{
       ...baseStyle,
       width: fullWidth ? '100%' : undefined,
@@ -109,13 +109,13 @@ export const TextButton: React.FC<ButtonProps> = ({
   style,
   children,
   className = '',
-  onClick,
+  onPointerDown,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
-    onClick={wrapClick(onClick, disabled)}
+    onPointerDown={wrapPointerDown(onPointerDown, disabled)}
     style={{
       ...baseStyle,
       padding: '0 16px',
@@ -139,14 +139,14 @@ export const Fab: React.FC<ButtonProps & { label?: string }> = ({
   label,
   style,
   className = '',
-  onClick,
+  onPointerDown,
   disabled,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
-    onClick={wrapClick(onClick, disabled)}
+    onPointerDown={wrapPointerDown(onPointerDown, disabled)}
     style={{
       display: 'inline-flex',
       alignItems: 'center',

@@ -1,5 +1,5 @@
 import React from 'react';
-import { gradeMood } from '../../domain/goals';
+import { getMoodColor } from '../../domain/goals';
 import { triggerTap } from '../../native/feedback';
 
 interface RatingSelectorProps {
@@ -8,36 +8,6 @@ interface RatingSelectorProps {
 }
 
 const SCORES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-function pillColors(score: number, selected: boolean) {
-  const status = gradeMood(score);
-  if (!selected) {
-    return {
-      bg: 'var(--md-sys-color-surface-container-low)',
-      fg: 'var(--md-sys-color-on-surface)',
-      border: '1px solid var(--md-sys-color-outline-variant)',
-    };
-  }
-  if (status === 'green') {
-    return {
-      bg: 'var(--semantic-green-mid)',
-      fg: '#ffffff',
-      border: '2px solid var(--semantic-green-strong)',
-    };
-  }
-  if (status === 'amber') {
-    return {
-      bg: 'var(--semantic-amber-mid)',
-      fg: '#1D1B20',
-      border: '2px solid var(--semantic-amber-strong)',
-    };
-  }
-  return {
-    bg: 'var(--semantic-red-mid)',
-    fg: '#ffffff',
-    border: '2px solid var(--semantic-red-strong)',
-  };
-}
 
 export const RatingSelector: React.FC<RatingSelectorProps> = ({ value, onChange }) => {
   return (
@@ -50,31 +20,53 @@ export const RatingSelector: React.FC<RatingSelectorProps> = ({ value, onChange 
     >
       {SCORES.map((score) => {
         const selected = value === score;
-        const colors = pillColors(score, selected);
+        const mood = getMoodColor(score);
         return (
           <button
             key={score}
             type="button"
             aria-label={`Rate day ${score}`}
             aria-pressed={selected}
+            data-mood-color={mood.bg}
             className="m3-state"
-            onClick={() => {
-              triggerTap();
-              onChange(score);
-            }}
+            onPointerDown={() => triggerTap()}
+            onClick={() => onChange(score)}
             style={{
               minHeight: 54,
               borderRadius: 'var(--md-sys-shape-corner-full)',
-              border: colors.border,
-              backgroundColor: colors.bg,
-              color: colors.fg,
+              border: selected
+                ? `2px solid ${mood.border}`
+                : `1.5px solid color-mix(in srgb, ${mood.bg} 45%, var(--md-sys-color-outline-variant))`,
+              backgroundColor: selected
+                ? mood.bg
+                : 'var(--md-sys-color-surface-container-low)',
+              color: selected ? mood.fg : 'var(--md-sys-color-on-surface)',
+              boxShadow: selected ? `0 3px 10px ${mood.bg}55` : 'none',
               fontWeight: selected ? 700 : 600,
-              fontSize: '1.1rem',
+              fontSize: '1.08rem',
               cursor: 'pointer',
-              transform: selected ? 'scale(1.04)' : 'scale(1)',
+              transform: selected ? 'scale(1.05)' : 'scale(1)',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 3,
+              padding: '4px 0',
             }}
           >
-            {score}
+            <span style={{ lineHeight: 1 }}>{score}</span>
+            {!selected && (
+              <span
+                aria-hidden="true"
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: 9999,
+                  backgroundColor: mood.bg,
+                  opacity: 0.85,
+                }}
+              />
+            )}
           </button>
         );
       })}

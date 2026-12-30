@@ -3,14 +3,17 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Card } from '../../components/m3/Card';
 import { SegmentedButton } from '../../components/m3/SegmentedButton';
 import { getDatesInMonth, getWeekDates, parseDateKey, shiftDateKey } from '../../domain/dateUtils';
+import { getMoodColor } from '../../domain/goals';
 import type { DailyStats } from '../../domain/stats';
 import type { GradeStatus } from '../../domain/types';
+import { triggerTap } from '../../native/feedback';
 
 export type ZoomLevel = 'year' | 'month' | 'week';
 
 export interface PillarDot {
   label: string;
   status: GradeStatus | null;
+  customColor?: string;
 }
 
 interface ZoomableHeatmapProps {
@@ -23,6 +26,9 @@ interface ZoomableHeatmapProps {
   getCellGrade: (day: DailyStats) => {
     status: GradeStatus | null;
     intensity?: number;
+    moodScore?: number;
+    customBg?: string;
+    customFg?: string;
     dimmed?: boolean;
     shortValue?: string;
     detailLine?: string;
@@ -43,6 +49,27 @@ function semanticColor(status: GradeStatus | null, intensity = 0.75): string {
     return intensity > 0.75 ? 'var(--semantic-amber-strong)' : intensity > 0.5 ? 'var(--semantic-amber-mid)' : 'var(--semantic-amber-soft)';
   }
   return intensity > 0.75 ? 'var(--semantic-red-strong)' : intensity > 0.55 ? 'var(--semantic-red-mid)' : 'var(--semantic-red-soft)';
+}
+
+function resolveCellBg(cell: {
+  status: GradeStatus | null;
+  intensity?: number;
+  moodScore?: number;
+  customBg?: string;
+}): string {
+  if (cell.customBg) return cell.customBg;
+  if (typeof cell.moodScore === 'number') return getMoodColor(cell.moodScore).bg;
+  return semanticColor(cell.status, cell.intensity);
+}
+
+function resolveCellFg(cell: {
+  status: GradeStatus | null;
+  moodScore?: number;
+  customFg?: string;
+}): string {
+  if (cell.customFg) return cell.customFg;
+  if (typeof cell.moodScore === 'number') return getMoodColor(cell.moodScore).fg;
+  return cell.status ? '#ffffff' : 'var(--md-sys-color-on-surface-variant)';
 }
 
 function touchDistance(t1: React.Touch, t2: React.Touch): number {
@@ -160,6 +187,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                     data-year-date={day.date}
                     data-status={cell.status ?? 'empty'}
                     title={`${day.date}${cell.shortValue ? ` · ${cell.shortValue}` : ''}`}
+                    onPointerDown={() => triggerTap()}
                     onClick={() => onSelectDay(day)}
                     style={{
                       width: 11,
@@ -167,7 +195,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                       padding: 0,
                       border: 'none',
                       borderRadius: 3,
-                      backgroundColor: semanticColor(cell.status, cell.intensity),
+                      backgroundColor: resolveCellBg(cell),
                       opacity: cell.dimmed ? 0.16 : 1,
                       cursor: 'pointer',
                       transition: 'opacity 180ms var(--md-sys-motion-easing-emphasized)',
@@ -191,6 +219,8 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
             <button
               type="button"
               aria-label="Previous month"
+              className="m3-state"
+              onPointerDown={() => triggerTap()}
               onClick={() => setMonthIdx((m) => (m === 0 ? 11 : m - 1))}
               style={{ width: 38, height: 38, borderRadius: 9999, border: 'none', backgroundColor: 'var(--md-sys-color-surface-container-high)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
@@ -202,6 +232,8 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
             <button
               type="button"
               aria-label="Next month"
+              className="m3-state"
+              onPointerDown={() => triggerTap()}
               onClick={() => setMonthIdx((m) => (m === 11 ? 0 : m + 1))}
               style={{ width: 38, height: 38, borderRadius: 9999, border: 'none', backgroundColor: 'var(--md-sys-color-surface-container-high)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
@@ -232,6 +264,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                     key={dateStr}
                     type="button"
                     data-month-date={dateStr}
+                    onPointerDown={() => triggerTap()}
                     onClick={() => onSelectDay(day)}
                     style={{
                       minHeight: 54,
@@ -251,23 +284,30 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                   >
                     <span style={{ fontSize: '0.72rem', fontWeight: 600 }}>{dayNum}</span>
                     <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-                      {cell.dots!.map((dot) => (
-                        <span
-                          key={dot.label}
-                          data-pillar-dot={dot.label}
-                          data-pillar-status={dot.status ?? 'unlogged'}
-                          title={`${dot.label}: ${dot.status ?? 'not logged'}`}
-                          style={{
-                            width: 7,
-                            height: 7,
-                            borderRadius: 9999,
-                            backgroundColor: dot.status ? semanticColor(dot.status, 0.85) : 'transparent',
-                            border: dot.status ? 'none' : '1.5px solid var(--md-sys-color-outline-variant)',
-                            boxSizing: 'border-box',
-                            display: 'inline-block',
-                          }}
-                        />
-                      ))}
+                      {cell.dots!.map((dot) => {
+                        const dotBg = dot.customColor
+                          ? dot.customColor
+                          : dot.status
+                            ? semanticColor(dot.status, 0.85)
+                            : 'transparent';
+                        return (
+                          <span
+                            key={dot.label}
+                            data-pillar-dot={dot.label}
+                            data-pillar-status={dot.status ?? 'unlogged'}
+                            title={`${dot.label}: ${dot.status ?? 'not logged'}`}
+                            style={{
+                              width: 7,
+                              height: 7,
+                              borderRadius: 9999,
+                              backgroundColor: dotBg,
+                              border: dot.status ? 'none' : '1.5px solid var(--md-sys-color-outline-variant)',
+                              boxSizing: 'border-box',
+                              display: 'inline-block',
+                            }}
+                          />
+                        );
+                      })}
                     </span>
                   </button>
                 );
@@ -278,14 +318,15 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                   key={dateStr}
                   type="button"
                   data-month-date={dateStr}
+                  onPointerDown={() => triggerTap()}
                   onClick={() => onSelectDay(day)}
                   style={{
                     minHeight: 50,
                     padding: '4px 2px',
                     borderRadius: 12,
                     border: 'none',
-                    backgroundColor: semanticColor(cell.status, cell.intensity),
-                    color: cell.status ? '#ffffff' : 'var(--md-sys-color-on-surface-variant)',
+                    backgroundColor: resolveCellBg(cell),
+                    color: resolveCellFg(cell),
                     opacity: cell.dimmed ? 0.2 : 1,
                     display: 'flex',
                     flexDirection: 'column',
@@ -313,6 +354,8 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
             <button
               type="button"
               aria-label="Previous week"
+              className="m3-state"
+              onPointerDown={() => triggerTap()}
               onClick={() => setWeekAnchor((a) => shiftDateKey(a, -7))}
               style={{ width: 38, height: 38, borderRadius: 9999, border: 'none', backgroundColor: 'var(--md-sys-color-surface-container-high)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
@@ -324,6 +367,8 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
             <button
               type="button"
               aria-label="Next week"
+              className="m3-state"
+              onPointerDown={() => triggerTap()}
               onClick={() => setWeekAnchor((a) => shiftDateKey(a, 7))}
               style={{ width: 38, height: 38, borderRadius: 9999, border: 'none', backgroundColor: 'var(--md-sys-color-surface-container-high)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
             >
@@ -341,6 +386,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                   key={dateStr}
                   type="button"
                   className="m3-state"
+                  onPointerDown={() => triggerTap()}
                   onClick={() => onSelectDay(day)}
                   style={{
                     display: 'flex',
@@ -361,7 +407,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                       width: 14,
                       height: 36,
                       borderRadius: 9999,
-                      backgroundColor: semanticColor(cell.status, cell.intensity),
+                      backgroundColor: resolveCellBg(cell),
                       flexShrink: 0,
                     }}
                   />

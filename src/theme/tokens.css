@@ -17,6 +17,12 @@
   /* Touch & Layout */
   --md-tap-min: 48px;
   --nav-height: 80px;
+
+  /* Safe-area insets (overridden natively by MainActivity on Android edge-to-edge) */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
 }
 
 *, *::before, *::after {
@@ -28,7 +34,7 @@ html, body {
   padding: 0;
   min-height: 100%;
   font-family: var(--md-sys-typescale-font);
-  background-color: var(--md-sys-color-background, #FEF7FF);
+  background-color: var(--md-sys-color-surface, #FEF7FF);
   color: var(--md-sys-color-on-background, #1D1B20);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -132,12 +138,12 @@ button, input, textarea, select {
   transform: scale(0.95);
 }
 
-/* App Shell with full top + bottom safe-area insets */
+/* App Shell with full top + bottom safe-area insets and extra bottom clearance for FAB */
 .app-shell {
   max-width: 680px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(var(--nav-height) + 28px + env(safe-area-inset-bottom, 0px));
+  padding: calc(16px + var(--safe-top)) calc(16px + var(--safe-right)) calc(176px + var(--safe-bottom)) calc(16px + var(--safe-left));
 }
 
 /* M3 Animations */
@@ -223,4 +229,10 @@ button, input, textarea, select {
   background: var(--md-sys-color-primary);
   border: 3px solid var(--md-sys-color-surface-container-low);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+}
+
+/* True pitch-black AMOLED cards get crisp subtle outlines */
+:root[data-theme='amoled'] .m3-card,
+:root[data-theme='amoled'] .m3-amoled-border {
+  border: 1px solid var(--md-sys-color-outline-variant);
 }

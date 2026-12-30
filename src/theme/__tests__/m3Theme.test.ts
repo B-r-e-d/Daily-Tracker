@@ -16,12 +16,16 @@ describe('m3Theme', () => {
     expect(tokens['--md-sys-color-surface'].toLowerCase()).not.toBe('#000000');
   });
 
-  it('forces true black surface and background in AMOLED mode while keeping containers distinct', () => {
+  it('forces true pitch-black surfaces and card containers in AMOLED mode with subtle elevated tiers', () => {
     const tokens = generateM3Tokens('#6750A4', true, true);
     expect(tokens['--md-sys-color-surface'].toLowerCase()).toBe('#000000');
     expect(tokens['--md-sys-color-background'].toLowerCase()).toBe('#000000');
-    expect(tokens['--md-sys-color-surface-container'].toLowerCase()).not.toBe('#000000');
-    expect(tokens['--md-sys-color-surface-container-high'].toLowerCase()).not.toBe('#000000');
+    expect(tokens['--md-sys-color-surface-container-lowest'].toLowerCase()).toBe('#000000');
+    expect(tokens['--md-sys-color-surface-container-low'].toLowerCase()).toBe('#000000');
+    expect(tokens['--md-sys-color-surface-container'].toLowerCase()).toBe('#000000');
+    expect(tokens['--md-sys-color-surface-container-high'].toLowerCase()).toBe('#0b0b0d');
+    expect(tokens['--md-sys-color-surface-container-highest'].toLowerCase()).toBe('#16161a');
+    expect(tokens['--md-sys-color-outline-variant'].toLowerCase()).toBe('#23252c');
   });
 
   it('applies generated tokens to documentElement style properties', () => {

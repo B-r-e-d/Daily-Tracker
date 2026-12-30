@@ -46,10 +46,10 @@ export function SegmentedButton<T extends string>({
             role="radio"
             aria-checked={selected}
             className="m3-state m3-segmented-btn"
-            onClick={() => {
+            onPointerDown={() => {
               if (!selected) triggerToggle();
-              onChange(opt.value);
             }}
+            onClick={() => onChange(opt.value)}
             style={{
               display: 'inline-flex',
               alignItems: 'center',

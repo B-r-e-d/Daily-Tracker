@@ -3,7 +3,8 @@ import { Check, Footprints, Pencil, RefreshCw } from 'lucide-react';
 import { BottomSheet } from '../../components/m3/BottomSheet';
 import { FilledButton, TextButton, TonalButton } from '../../components/m3/Button';
 import { Card } from '../../components/m3/Card';
-import { gradeSteps } from '../../domain/goals';
+import { getProgressColor, gradeSteps } from '../../domain/goals';
+import { triggerTap } from '../../native/feedback';
 
 interface StepsCardProps {
   steps: number | null;
@@ -14,12 +15,6 @@ interface StepsCardProps {
   onSaveSteps: (nextSteps: number | undefined) => Promise<void>;
   onSync: () => Promise<void>;
 }
-
-const STATUS_COLORS = {
-  green: 'var(--grade-green-bg)',
-  amber: 'var(--grade-amber-bg)',
-  red: 'var(--grade-red-bg)',
-} as const;
 
 export const StepsCard: React.FC<StepsCardProps> = ({
   steps,
@@ -36,9 +31,12 @@ export const StepsCard: React.FC<StepsCardProps> = ({
 
   const safeTarget = Math.max(1, targetSteps);
   const hasSteps = steps !== null;
+  const ratio = hasSteps ? steps / safeTarget : 0;
   const grade = hasSteps ? gradeSteps(steps, safeTarget, tolerancePct) : null;
-  const pct = hasSteps ? Math.min(100, Math.round((steps / safeTarget) * 100)) : 0;
-  const barColor = grade ? STATUS_COLORS[grade.status] : 'var(--md-sys-color-primary)';
+  const progressColor = hasSteps ? getProgressColor(ratio) : null;
+  const pct = hasSteps ? Math.min(100, Math.round(ratio * 100)) : 0;
+  const displayPct = hasSteps ? Math.round(ratio * 100) : 0;
+  const barColor = progressColor ? progressColor.bg : 'var(--md-sys-color-primary)';
 
   const openEditor = () => {
     setDraft(hasSteps ? String(steps) : '');
@@ -78,6 +76,7 @@ export const StepsCard: React.FC<StepsCardProps> = ({
           <button
             type="button"
             aria-label="Edit steps"
+            onPointerDown={() => triggerTap()}
             onClick={openEditor}
             style={{
               display: 'flex',
@@ -99,17 +98,18 @@ export const StepsCard: React.FC<StepsCardProps> = ({
                 height: 34,
                 borderRadius: 'var(--md-sys-shape-corner-full)',
                 background:
-                  grade?.status === 'green'
-                    ? 'var(--grade-green-bg)'
+                  grade?.status === 'green' && progressColor
+                    ? progressColor.bg
                     : 'var(--md-sys-color-secondary-container)',
                 color:
-                  grade?.status === 'green'
-                    ? 'var(--grade-green-fg)'
+                  grade?.status === 'green' && progressColor
+                    ? progressColor.fg
                     : 'var(--md-sys-color-on-secondary-container)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
+                transition: 'background-color 220ms var(--md-sys-motion-easing-emphasized)',
               }}
             >
               {grade?.status === 'green' ? <Check size={17} /> : <Footprints size={17} />}
@@ -133,6 +133,17 @@ export const StepsCard: React.FC<StepsCardProps> = ({
                 >
                   / {safeTarget.toLocaleString()} steps
                 </span>
+                {hasSteps && progressColor && (
+                  <span
+                    className="md-label-medium"
+                    style={{
+                      color: progressColor.bg,
+                      fontWeight: 700,
+                    }}
+                  >
+                    · {displayPct}%
+                  </span>
+                )}
                 <Pencil
                   size={13}
                   style={{ color: 'var(--md-sys-color-on-surface-variant)', opacity: 0.7 }}
@@ -167,12 +178,14 @@ export const StepsCard: React.FC<StepsCardProps> = ({
           }}
         >
           <div
+            data-testid="steps-progress-fill"
             style={{
               height: '100%',
               width: `${pct}%`,
-              background: barColor,
+              backgroundColor: barColor,
               borderRadius: 'var(--md-sys-shape-corner-full)',
-              transition: 'width 240ms cubic-bezier(0.2, 0, 0, 1)',
+              transition:
+                'width 240ms cubic-bezier(0.2, 0, 0, 1), background-color 240ms cubic-bezier(0.2, 0, 0, 1)',
             }}
           />
         </div>

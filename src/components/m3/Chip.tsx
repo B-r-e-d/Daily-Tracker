@@ -12,16 +12,16 @@ export const Chip: React.FC<ChipProps> = ({
   style,
   children,
   className = '',
-  onClick,
+  onPointerDown,
   ...rest
 }) => (
   <button
     type="button"
     aria-pressed={selected}
     className={`m3-state ${className}`}
-    onClick={(e) => {
+    onPointerDown={(e) => {
       triggerToggle();
-      onClick?.(e);
+      onPointerDown?.(e);
     }}
     style={{
       display: 'inline-flex',

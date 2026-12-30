@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { SegmentedButton } from '../../components/m3/SegmentedButton';
 import { getAllDatesInYear } from '../../domain/dateUtils';
-import { DEFAULT_GOAL_CONFIG } from '../../domain/goals';
+import { DEFAULT_GOAL_CONFIG, getMoodColor } from '../../domain/goals';
 import {
   buildDailyStats,
   computeMoodCorrelation,
@@ -11,6 +11,7 @@ import {
   type DailyStats,
 } from '../../domain/stats';
 import type { DayRating, GoalConfig, MealEntry } from '../../domain/types';
+import { triggerTap } from '../../native/feedback';
 import { useStorage } from '../../storage/StorageContext';
 import { DayDetailSheet } from './DayDetailSheet';
 import { HistorySearch } from './HistorySearch';
@@ -113,6 +114,7 @@ export const StatsTab: React.FC = () => {
           type="button"
           aria-label="Previous year"
           className="m3-state"
+          onPointerDown={() => triggerTap()}
           onClick={() => setYear((y) => y - 1)}
           style={{ width: 44, height: 44, borderRadius: 9999, border: 'none', backgroundColor: 'transparent', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         >
@@ -125,6 +127,7 @@ export const StatsTab: React.FC = () => {
           type="button"
           aria-label="Next year"
           className="m3-state"
+          onPointerDown={() => triggerTap()}
           onClick={() => setYear((y) => y + 1)}
           style={{ width: 44, height: 44, borderRadius: 9999, border: 'none', backgroundColor: 'transparent', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
         >
@@ -182,7 +185,14 @@ export const StatsTab: React.FC = () => {
                   : undefined,
               detailLine: formatMasterDetailLine(day),
               dots: [
-                { label: 'Mood', status: day.moodGrade },
+                {
+                  label: 'Mood',
+                  status: day.moodGrade,
+                  customColor:
+                    typeof day.rating?.score === 'number'
+                      ? getMoodColor(day.rating.score).bg
+                      : undefined,
+                },
                 { label: 'Calories', status: day.calorieGrade?.status ?? null },
                 { label: 'Protein', status: day.proteinGrade?.status ?? null },
                 { label: 'Steps', status: day.stepGrade?.status ?? null },

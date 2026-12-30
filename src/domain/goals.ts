@@ -153,3 +153,35 @@ export function gradeMood(score: number): GradeStatus {
   if (score >= 5) return 'amber';
   return 'red';
 }
+
+export interface MoodColor {
+  bg: string;
+  fg: string;
+  border: string;
+}
+
+const MOOD_COLOR_SCALE: Record<number, MoodColor> = {
+  1: { bg: '#7F1D1D', fg: '#FFFFFF', border: '#991B1B' }, // deep dark red
+  2: { bg: '#A62326', fg: '#FFFFFF', border: '#B91C1C' }, // dark crimson
+  3: { bg: '#C9342B', fg: '#FFFFFF', border: '#DC2626' }, // red
+  4: { bg: '#E05A2B', fg: '#FFFFFF', border: '#EA580C' }, // red-orange
+  5: { bg: '#EC8226', fg: '#1D1B20', border: '#D97706' }, // orange
+  6: { bg: '#EAB32B', fg: '#1D1B20', border: '#CA8A04' }, // amber-yellow
+  7: { bg: '#C9C832', fg: '#1D1B20', border: '#A3A31C' }, // yellow-lime
+  8: { bg: '#86BE3B', fg: '#1D1B20', border: '#65A30D' }, // light green
+  9: { bg: '#45A049', fg: '#FFFFFF', border: '#2E7D32' }, // vibrant green
+  10: { bg: '#15804B', fg: '#FFFFFF', border: '#0F6339' }, // rich emerald
+};
+
+export function getMoodColor(score: number): MoodColor {
+  if (!Number.isFinite(score)) return MOOD_COLOR_SCALE[5];
+  const clamped = Math.min(10, Math.max(1, Math.round(score)));
+  return MOOD_COLOR_SCALE[clamped];
+}
+
+export function getProgressColor(ratio: number): MoodColor {
+  if (!Number.isFinite(ratio) || ratio <= 0) return MOOD_COLOR_SCALE[1];
+  if (ratio >= 0.95) return MOOD_COLOR_SCALE[10];
+  const step = Math.min(10, Math.max(1, Math.round(1 + ratio * 9)));
+  return MOOD_COLOR_SCALE[step];
+}

@@ -13,6 +13,8 @@ const DEFAULT_PREFS: FeedbackPreferences = {
   soundsEnabled: false,
 };
 
+const SLIDER_TICK_THROTTLE_MS = 35;
+
 let cachedPrefs: FeedbackPreferences | null = null;
 let sharedAudioCtx: AudioContext | null = null;
 let lastSliderTickAt = 0;
@@ -127,15 +129,26 @@ function runHaptic(kind: 'selection' | 'light' | 'medium' | 'success' | 'warning
   if (Capacitor.isNativePlatform()) {
     try {
       if (kind === 'selection') {
-        void Haptics.selectionChanged();
+        // Explicit short vibration feels crisp on Android / Samsung One UI where selectionChanged() is often silent
+        void Promise.resolve(Haptics.vibrate({ duration: 10 })).catch(() =>
+          Haptics.impact({ style: ImpactStyle.Light }).catch(() => {})
+        );
       } else if (kind === 'light') {
-        void Haptics.impact({ style: ImpactStyle.Light });
+        void Promise.resolve(Haptics.impact({ style: ImpactStyle.Medium })).catch(() =>
+          Haptics.vibrate({ duration: 14 }).catch(() => {})
+        );
       } else if (kind === 'medium') {
-        void Haptics.impact({ style: ImpactStyle.Medium });
+        void Promise.resolve(Haptics.impact({ style: ImpactStyle.Heavy })).catch(() =>
+          Haptics.vibrate({ duration: 18 }).catch(() => {})
+        );
       } else if (kind === 'success') {
-        void Haptics.notification({ type: NotificationType.Success });
+        void Promise.resolve(Haptics.notification({ type: NotificationType.Success })).catch(() =>
+          Haptics.vibrate({ duration: 22 }).catch(() => {})
+        );
       } else {
-        void Haptics.notification({ type: NotificationType.Warning });
+        void Promise.resolve(Haptics.notification({ type: NotificationType.Warning })).catch(() =>
+          Haptics.vibrate({ duration: 24 }).catch(() => {})
+        );
       }
       return;
     } catch {
@@ -143,11 +156,11 @@ function runHaptic(kind: 'selection' | 'light' | 'medium' | 'success' | 'warning
     }
   }
 
-  if (kind === 'selection') vibrateWeb(8);
-  else if (kind === 'light') vibrateWeb(12);
+  if (kind === 'selection') vibrateWeb(10);
+  else if (kind === 'light') vibrateWeb(14);
   else if (kind === 'medium') vibrateWeb(18);
-  else if (kind === 'success') vibrateWeb([12, 35, 18]);
-  else vibrateWeb([18, 25, 14]);
+  else if (kind === 'success') vibrateWeb([14, 35, 20]);
+  else vibrateWeb([20, 25, 16]);
 }
 
 export function triggerTap(): void {
@@ -164,14 +177,23 @@ export function triggerToggle(): void {
   }
 }
 
+export function triggerSliderStart(): void {
+  lastSliderTickAt = Date.now();
+  runHaptic('selection');
+}
+
 export function triggerSliderTick(): void {
   const now = Date.now();
-  if (now - lastSliderTickAt < 45) return;
+  if (now - lastSliderTickAt < SLIDER_TICK_THROTTLE_MS) return;
   lastSliderTickAt = now;
   runHaptic('selection');
   if (loadFeedbackPrefs().soundsEnabled) {
     playTone(720, 720, 0.012, 0.018);
   }
+}
+
+export function triggerSliderEnd(): void {
+  runHaptic('light');
 }
 
 export function triggerSuccess(): void {
