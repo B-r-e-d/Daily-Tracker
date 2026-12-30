@@ -14,6 +14,7 @@ import { SegmentedButton } from '../../components/m3/SegmentedButton';
 import { Slider } from '../../components/m3/Slider';
 import { DEFAULT_GOAL_CONFIG } from '../../domain/goals';
 import type { BackupBundle, GoalConfig, GoalMode } from '../../domain/types';
+import { triggerSuccess } from '../../native/feedback';
 import { useStorage, useSyncController } from '../../storage/StorageContext';
 import type { StorageMode } from '../../storage/setupPrefs';
 import { CalorieCalculatorSheet } from '../goals/CalorieCalculatorSheet';
@@ -60,6 +61,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }
           storageMode: 'drive',
           syncPhotos,
         });
+        triggerSuccess();
         onComplete();
         return;
       }
@@ -99,6 +101,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }
         setupComplete: true,
         storageMode: 'offline',
       });
+      triggerSuccess();
       onComplete();
     } catch {
       setImportError('Could not read that JSON file. Please check the file and try again.');
@@ -135,6 +138,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }
           // Local data is saved; background sync will retry when online
         }
       }
+      triggerSuccess();
       onComplete();
     } finally {
       setBusy(false);
@@ -345,8 +349,16 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }
 
           {/* Optional Calculator Trigger */}
           <Card variant="outlined" padding={16} style={{ marginBottom: 20 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-              <div>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 12,
+                flexWrap: 'wrap',
+              }}
+            >
+              <div style={{ flex: '1 1 180px', minWidth: 0 }}>
                 <div className="md-label-large">Not sure where to start?</div>
                 <div className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
                   Estimate maintenance &amp; {goalMode} targets (optional)
@@ -355,6 +367,7 @@ export const OnboardingWizard: React.FC<OnboardingWizardProps> = ({ onComplete }
               <TonalButton
                 type="button"
                 icon={<Calculator size={16} />}
+                style={{ whiteSpace: 'nowrap', padding: '0 18px', flexShrink: 0 }}
                 onClick={() => setCalcOpen(true)}
               >
                 Calculate for me

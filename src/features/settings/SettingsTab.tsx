@@ -1,5 +1,15 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AlertTriangle, Calculator, Footprints, Plus, RefreshCw, Target, Trash2 } from 'lucide-react';
+import {
+  AlertTriangle,
+  Calculator,
+  Footprints,
+  Plus,
+  RefreshCw,
+  Target,
+  Trash2,
+  Vibrate,
+  Volume2,
+} from 'lucide-react';
 import { Card } from '../../components/m3/Card';
 import { TonalButton } from '../../components/m3/Button';
 import { SegmentedButton } from '../../components/m3/SegmentedButton';
@@ -16,6 +26,13 @@ import type {
   ProteinSplit,
   StepSplit,
 } from '../../domain/types';
+import {
+  loadFeedbackPrefs,
+  saveFeedbackPrefs,
+  triggerSuccess,
+  triggerToggle,
+  type FeedbackPreferences,
+} from '../../native/feedback';
 import {
   getLastStepSyncTime,
   isHealthConnectAvailable,
@@ -36,6 +53,9 @@ interface SettingsTabProps {
 export const SettingsTab: React.FC<SettingsTabProps> = ({ themePrefs, onThemeChange }) => {
   const storage = useStorage();
   const [config, setConfig] = useState<GoalConfig>(DEFAULT_GOAL_CONFIG);
+  const [feedbackPrefs, setFeedbackPrefs] = useState<FeedbackPreferences>(() =>
+    loadFeedbackPrefs()
+  );
   const [calcOpen, setCalcOpen] = useState(false);
   const [splitSheet, setSplitSheet] = useState<{
     open: boolean;
@@ -75,6 +95,13 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ themePrefs, onThemeCha
     await storage.saveGoalConfig(stamped);
   };
 
+  const updateFeedback = (patch: Partial<FeedbackPreferences>) => {
+    const next = { ...feedbackPrefs, ...patch };
+    setFeedbackPrefs(next);
+    saveFeedbackPrefs(next);
+    triggerToggle();
+  };
+
   const handleHealthConnectSync = async (daysBack: number) => {
     setHcSyncing(true);
     setHcStatus(null);
@@ -94,6 +121,7 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ themePrefs, onThemeCha
       setHcStatus(
         `Synced ${result.daysUpdated} day${result.daysUpdated === 1 ? '' : 's'} of steps from Health Connect.`
       );
+      triggerSuccess();
     } finally {
       setHcSyncing(false);
     }
@@ -537,6 +565,80 @@ export const SettingsTab: React.FC<SettingsTabProps> = ({ themePrefs, onThemeCha
             Automatic Health Connect step sync is available in the Android APK. In a web browser, you can still tap the Steps card on the Health tab to log steps manually.
           </div>
         )}
+      </Card>
+
+      {/* Haptics & Sound Feedback */}
+      <Card variant="filled" padding={18} style={{ marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+          <Vibrate size={18} style={{ color: 'var(--md-sys-color-primary)' }} />
+          <h3 className="md-title-medium" style={{ margin: 0 }}>
+            Haptics &amp; Sound
+          </h3>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '10px 14px',
+              borderRadius: 14,
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+              <Vibrate size={17} style={{ color: 'var(--md-sys-color-primary)', marginTop: 2, flexShrink: 0 }} />
+              <div>
+                <div className="md-label-large">Haptics</div>
+                <div className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+                  Subtle tactile feedback on tabs, toggles, sliders, and goal hits
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Haptics"
+              checked={feedbackPrefs.hapticsEnabled}
+              onChange={(e) => updateFeedback({ hapticsEnabled: e.target.checked })}
+              style={{ width: 22, height: 22, accentColor: 'var(--md-sys-color-primary)', cursor: 'pointer' }}
+            />
+          </label>
+
+          <label
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 12,
+              padding: '10px 14px',
+              borderRadius: 14,
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              cursor: 'pointer',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10 }}>
+              <Volume2 size={17} style={{ color: 'var(--md-sys-color-primary)', marginTop: 2, flexShrink: 0 }} />
+              <div>
+                <div className="md-label-large">Sound Effects</div>
+                <div className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
+                  Soft synthesized clicks on toggles, warm pop on save, and gentle chime on goal hit
+                </div>
+              </div>
+            </div>
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Sound Effects"
+              checked={feedbackPrefs.soundsEnabled}
+              onChange={(e) => updateFeedback({ soundsEnabled: e.target.checked })}
+              style={{ width: 22, height: 22, accentColor: 'var(--md-sys-color-primary)', cursor: 'pointer' }}
+            />
+          </label>
+        </div>
       </Card>
 
       <AppearanceSection prefs={themePrefs} onChange={onThemeChange} />

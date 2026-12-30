@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { triggerSliderTick } from '../../native/feedback';
 
 interface SliderProps {
   label: string;
@@ -119,6 +120,7 @@ export const Slider: React.FC<SliderProps> = ({
               fontWeight: 600,
               fontSize: '0.95rem',
               cursor: 'pointer',
+              whiteSpace: 'nowrap',
             }}
           >
             {value.toLocaleString()} {unit}
@@ -135,7 +137,10 @@ export const Slider: React.FC<SliderProps> = ({
         step={step}
         value={value}
         style={{ '--slider-pct': `${pct}%` } as React.CSSProperties}
-        onChange={(e) => onChange(Number(e.target.value))}
+        onChange={(e) => {
+          triggerSliderTick();
+          onChange(Number(e.target.value));
+        }}
       />
     </div>
   );

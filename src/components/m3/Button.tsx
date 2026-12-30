@@ -1,4 +1,5 @@
 import React from 'react';
+import { triggerTap } from '../../native/feedback';
 
 interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   icon?: React.ReactNode;
@@ -11,14 +12,29 @@ const baseStyle: React.CSSProperties = {
   justifyContent: 'center',
   gap: 8,
   minHeight: 'var(--md-tap-min)',
-  padding: '0 24px',
+  minWidth: 64,
+  padding: '0 22px',
   borderRadius: 'var(--md-sys-shape-corner-full)',
   border: 'none',
+  outline: 'none',
+  boxShadow: 'none',
   cursor: 'pointer',
   fontWeight: 500,
   fontSize: '0.9rem',
   letterSpacing: '0.01em',
+  whiteSpace: 'nowrap',
+  flexShrink: 0,
 };
+
+function wrapClick(
+  onClick: React.MouseEventHandler<HTMLButtonElement> | undefined,
+  disabled: boolean | undefined
+): React.MouseEventHandler<HTMLButtonElement> {
+  return (e) => {
+    if (!disabled) triggerTap();
+    onClick?.(e);
+  };
+}
 
 export const FilledButton: React.FC<ButtonProps> = ({
   icon,
@@ -27,11 +43,13 @@ export const FilledButton: React.FC<ButtonProps> = ({
   style,
   children,
   className = '',
+  onClick,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
+    onClick={wrapClick(onClick, disabled)}
     style={{
       ...baseStyle,
       width: fullWidth ? '100%' : undefined,
@@ -58,11 +76,13 @@ export const TonalButton: React.FC<ButtonProps> = ({
   style,
   children,
   className = '',
+  onClick,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
+    onClick={wrapClick(onClick, disabled)}
     style={{
       ...baseStyle,
       width: fullWidth ? '100%' : undefined,
@@ -89,11 +109,13 @@ export const TextButton: React.FC<ButtonProps> = ({
   style,
   children,
   className = '',
+  onClick,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
     disabled={disabled}
+    onClick={wrapClick(onClick, disabled)}
     style={{
       ...baseStyle,
       padding: '0 16px',
@@ -117,10 +139,14 @@ export const Fab: React.FC<ButtonProps & { label?: string }> = ({
   label,
   style,
   className = '',
+  onClick,
+  disabled,
   ...rest
 }) => (
   <button
     className={`m3-state ${className}`}
+    disabled={disabled}
+    onClick={wrapClick(onClick, disabled)}
     style={{
       display: 'inline-flex',
       alignItems: 'center',
@@ -136,6 +162,7 @@ export const Fab: React.FC<ButtonProps & { label?: string }> = ({
       cursor: 'pointer',
       fontWeight: 500,
       fontSize: '0.95rem',
+      whiteSpace: 'nowrap',
       ...style,
     }}
     {...rest}

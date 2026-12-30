@@ -1,4 +1,5 @@
 import React from 'react';
+import { triggerTap } from '../../native/feedback';
 
 export interface NavItem<T extends string> {
   id: T;
@@ -26,8 +27,9 @@ export function NavigationBar<T extends string>({
         right: 0,
         bottom: 0,
         zIndex: 50,
-        height: 'calc(var(--nav-height) + env(safe-area-inset-bottom, 0px))',
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        minHeight: 'calc(var(--nav-height) + env(safe-area-inset-bottom, 0px))',
+        paddingBottom: 'max(8px, env(safe-area-inset-bottom, 0px))',
+        paddingTop: 4,
         backgroundColor: 'var(--md-sys-color-surface-container)',
         borderTop: '1px solid var(--md-sys-color-outline-variant)',
         display: 'flex',
@@ -49,8 +51,12 @@ export function NavigationBar<T extends string>({
             <button
               key={item.id}
               type="button"
+              className="m3-nav-btn"
               aria-current={active ? 'page' : undefined}
-              onClick={() => onSelect(item.id)}
+              onClick={() => {
+                if (!active) triggerTap();
+                onSelect(item.id);
+              }}
               style={{
                 display: 'flex',
                 flexDirection: 'column',
@@ -81,7 +87,7 @@ export function NavigationBar<T extends string>({
                     ? 'var(--md-sys-color-on-secondary-container)'
                     : 'var(--md-sys-color-on-surface-variant)',
                   transition:
-                    'background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized)',
+                    'background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized), transform 180ms var(--md-sys-motion-easing-emphasized)',
                 }}
               >
                 {item.icon}

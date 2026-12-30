@@ -6,6 +6,7 @@ import {
   SchemeTonalSpot,
   sourceColorFromImage,
 } from '@material/material-color-utilities';
+import { syncNativeStatusBar } from '../native/statusBar';
 
 export type ThemeMode = 'system' | 'light' | 'dark' | 'amoled';
 
@@ -196,6 +197,7 @@ export function applyThemePreferences(
   if (typeof document !== 'undefined') {
     document.documentElement.dataset.theme = isAmoled ? 'amoled' : isDark ? 'dark' : 'light';
   }
+  void syncNativeStatusBar(tokens['--md-sys-color-surface'], isDark);
 }
 
 export async function extractSeedFromImage(file: File): Promise<string> {

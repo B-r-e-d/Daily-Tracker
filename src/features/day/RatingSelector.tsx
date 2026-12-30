@@ -1,5 +1,6 @@
 import React from 'react';
 import { gradeMood } from '../../domain/goals';
+import { triggerTap } from '../../native/feedback';
 
 interface RatingSelectorProps {
   value: number | null;
@@ -57,7 +58,10 @@ export const RatingSelector: React.FC<RatingSelectorProps> = ({ value, onChange 
             aria-label={`Rate day ${score}`}
             aria-pressed={selected}
             className="m3-state"
-            onClick={() => onChange(score)}
+            onClick={() => {
+              triggerTap();
+              onChange(score);
+            }}
             style={{
               minHeight: 54,
               borderRadius: 'var(--md-sys-shape-corner-full)',

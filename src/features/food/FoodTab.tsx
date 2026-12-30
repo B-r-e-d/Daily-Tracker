@@ -14,6 +14,11 @@ import {
 import { mergeStepsIntoRating } from '../../domain/stats';
 import type { DayRating, GoalConfig, MealEntry, MealSlot } from '../../domain/types';
 import {
+  triggerDelete,
+  triggerGoalHit,
+  triggerSuccess,
+} from '../../native/feedback';
+import {
   getLastStepSyncTime,
   isHealthConnectAvailable,
   subscribeAppResume,
@@ -177,10 +182,16 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
     dayRating && typeof dayRating.steps === 'number' ? dayRating.steps : null;
 
   const handleSaveSteps = async (nextSteps: number | undefined) => {
+    const wasHit = typeof currentSteps === 'number' && currentSteps >= stepTarget;
     const latest = await storage.getDayRating(date);
     const merged = mergeStepsIntoRating(date, latest, nextSteps);
     await storage.saveDayRating(merged);
     await loadData();
+    if (typeof nextSteps === 'number' && nextSteps >= stepTarget && !wasHit) {
+      triggerGoalHit();
+    } else {
+      triggerSuccess();
+    }
   };
 
   const handleManualStepSync = async () => {
@@ -191,14 +202,21 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
       const isFirstSync = !getLastStepSyncTime();
       const lookbackDays = isFirstSync ? 30 : 7;
       const start = shiftDateKey(end, -lookbackDays);
-      await syncStepsRangeIntoStorage(storage, start, end, { silent: false });
+      const res = await syncStepsRangeIntoStorage(storage, start, end, { silent: false });
       await loadData();
+      if (res.synced) {
+        triggerSuccess();
+      }
     } finally {
       setSyncingSteps(false);
     }
   };
 
   const handleSaveMeal = async (draft: MealDraft, newPhotoFile: File | null) => {
+    const prevProtein = totalProtein;
+    const prevEntry = draft.id ? meals.find((m) => m.id === draft.id) : undefined;
+    const nextProtein = prevProtein - (prevEntry?.protein ?? 0) + draft.protein;
+
     let photoId = draft.photoId;
     if (newPhotoFile) {
       const compressed = await compressPhoto(newPhotoFile, 1280, 0.75);
@@ -217,6 +235,12 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
       updatedAt: now,
     });
     await loadData();
+
+    if (prevProtein < proteinTarget && nextProtein >= proteinTarget) {
+      triggerGoalHit();
+    } else {
+      triggerSuccess();
+    }
   };
 
   const handleCopyYesterday = async (slot: MealSlot) => {
@@ -236,9 +260,11 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
       });
     }
     await loadData();
+    triggerSuccess();
   };
 
   const handleDeleteMeal = (meal: MealEntry) => {
+    triggerDelete();
     if (pendingDeleteRef.current && pendingDeleteRef.current.id !== meal.id) {
       const prev = pendingDeleteRef.current;
       pendingDeleteRef.current = null;
@@ -259,6 +285,7 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
       if (prev.some((m) => m.id === restored.id)) return prev;
       return [...prev, restored].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     });
+    triggerSuccess();
   };
 
   return (

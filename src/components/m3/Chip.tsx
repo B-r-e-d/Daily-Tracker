@@ -1,4 +1,5 @@
 import React from 'react';
+import { triggerToggle } from '../../native/feedback';
 
 interface ChipProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean;
@@ -11,12 +12,17 @@ export const Chip: React.FC<ChipProps> = ({
   style,
   children,
   className = '',
+  onClick,
   ...rest
 }) => (
   <button
     type="button"
     aria-pressed={selected}
     className={`m3-state ${className}`}
+    onClick={(e) => {
+      triggerToggle();
+      onClick?.(e);
+    }}
     style={{
       display: 'inline-flex',
       alignItems: 'center',

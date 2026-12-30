@@ -32,6 +32,9 @@ html, body {
   color: var(--md-sys-color-on-background, #1D1B20);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+  overscroll-behavior-y: auto;
 }
 
 button, input, textarea, select {
@@ -80,19 +83,23 @@ button, input, textarea, select {
   letter-spacing: 0.03em;
 }
 
-/* M3 Interactive state layers */
+/* M3 Interactive state layers & springy press physics */
 .m3-state {
   position: relative;
   overflow: hidden;
+  -webkit-appearance: none;
+  appearance: none;
+  background-clip: padding-box;
   transition:
     background-color var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized),
-    transform var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized),
+    transform 160ms var(--md-sys-motion-easing-emphasized),
     box-shadow var(--md-sys-motion-duration-short) var(--md-sys-motion-easing-emphasized);
 }
 .m3-state::after {
   content: '';
   position: absolute;
   inset: 0;
+  border-radius: inherit;
   background: currentColor;
   opacity: 0;
   pointer-events: none;
@@ -104,17 +111,33 @@ button, input, textarea, select {
 .m3-state:active::after {
   opacity: 0.12;
 }
+.m3-state:active:not(:disabled) {
+  transform: scale(0.97);
+}
 .m3-state:focus-visible {
   outline: 2px solid var(--md-sys-color-primary);
   outline-offset: 2px;
 }
 
-/* App Shell */
+/* Segmented buttons stay flush inside their pill container without shrinking edges */
+.m3-segmented-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+/* Navigation pill press physics */
+.m3-nav-btn {
+  transition: transform 160ms var(--md-sys-motion-easing-emphasized);
+}
+.m3-nav-btn:active {
+  transform: scale(0.95);
+}
+
+/* App Shell with full top + bottom safe-area insets */
 .app-shell {
   max-width: 680px;
   margin: 0 auto;
   min-height: 100dvh;
-  padding: 12px 16px calc(var(--nav-height) + 28px + env(safe-area-inset-bottom, 0px));
+  padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(var(--nav-height) + 28px + env(safe-area-inset-bottom, 0px));
 }
 
 /* M3 Animations */
@@ -132,16 +155,16 @@ button, input, textarea, select {
 @keyframes m3FadeScale {
   from {
     opacity: 0;
-    transform: scale(0.96);
+    transform: translateY(8px) scale(0.985);
   }
   to {
     opacity: 1;
-    transform: scale(1);
+    transform: translateY(0) scale(1);
   }
 }
 
 .m3-fade-scale {
-  animation: m3FadeScale var(--md-sys-motion-duration-medium) var(--md-sys-motion-easing-emphasized);
+  animation: m3FadeScale 260ms var(--md-sys-motion-easing-emphasized);
 }
 
 /* M3 Range Slider Styling */

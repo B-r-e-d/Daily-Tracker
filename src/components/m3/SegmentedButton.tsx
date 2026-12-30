@@ -1,4 +1,5 @@
 import React from 'react';
+import { triggerToggle } from '../../native/feedback';
 
 export interface SegmentOption<T extends string> {
   value: T;
@@ -26,27 +27,45 @@ export function SegmentedButton<T extends string>({
       aria-label={ariaLabel}
       style={{
         display: 'inline-flex',
-        borderRadius: 'var(--md-sys-shape-corner-full)',
+        alignItems: 'stretch',
+        borderRadius: '9999px',
         border: '1px solid var(--md-sys-color-outline)',
         overflow: 'hidden',
+        isolation: 'isolate',
         backgroundColor: 'var(--md-sys-color-surface)',
+        maxWidth: '100%',
       }}
     >
       {options.map((opt, idx) => {
         const selected = opt.value === value;
+        const isLast = idx === options.length - 1;
         return (
           <button
             key={opt.value}
             type="button"
             role="radio"
             aria-checked={selected}
-            className="m3-state"
-            onClick={() => onChange(opt.value)}
+            className="m3-state m3-segmented-btn"
+            onClick={() => {
+              if (!selected) triggerToggle();
+              onChange(opt.value);
+            }}
             style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flex: '1 1 auto',
               minHeight: compact ? 36 : 42,
+              minWidth: compact ? 44 : 56,
               padding: compact ? '0 12px' : '0 16px',
-              border: 'none',
-              borderLeft: idx > 0 ? '1px solid var(--md-sys-color-outline)' : undefined,
+              margin: 0,
+              borderTop: 'none',
+              borderBottom: 'none',
+              borderLeft: 'none',
+              borderRight: isLast ? 'none' : '1px solid var(--md-sys-color-outline)',
+              borderRadius: 0,
+              outline: 'none',
+              boxShadow: 'none',
               backgroundColor: selected
                 ? 'var(--md-sys-color-secondary-container)'
                 : 'transparent',

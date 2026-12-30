@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { BarChart3, HeartPulse, Settings, Smile } from 'lucide-react';
+import { ElasticScrollContainer } from './components/ElasticScrollContainer';
 import { NavigationBar } from './components/m3/NavigationBar';
 import { todayKey } from './domain/dateUtils';
 import { DayTab } from './features/day/DayTab';
@@ -33,14 +34,14 @@ const AppShell: React.FC<{
 
   return (
     <>
-      <main className="app-shell">
-        {activeTab === 'food' && <FoodTab date={date} onDateChange={setDate} />}
-        {activeTab === 'day' && <DayTab date={date} onDateChange={setDate} />}
-        {activeTab === 'stats' && <StatsTab />}
+      <ElasticScrollContainer className="app-shell">
+        {activeTab === 'food' && <FoodTab key="tab-food" date={date} onDateChange={setDate} />}
+        {activeTab === 'day' && <DayTab key="tab-day" date={date} onDateChange={setDate} />}
+        {activeTab === 'stats' && <StatsTab key="tab-stats" />}
         {activeTab === 'settings' && (
-          <SettingsTab themePrefs={themePrefs} onThemeChange={onThemeChange} />
+          <SettingsTab key="tab-settings" themePrefs={themePrefs} onThemeChange={onThemeChange} />
         )}
-      </main>
+      </ElasticScrollContainer>
 
       <NavigationBar<TabId>
         activeId={activeTab}
