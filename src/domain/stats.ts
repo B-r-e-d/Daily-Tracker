@@ -386,3 +386,40 @@ export function computeMealSlotBreakdown(
     };
   });
 }
+
+/**
+ * Computes continuous 0..1 progress across all logged pillars for a day
+ * (Mood, Calories, Protein, Steps) for smooth Week view display.
+ */
+export function computeContinuousMasterProgress(day: DailyStats): number | null {
+  const ratios: number[] = [];
+
+  if (day.rating && typeof day.rating.score === 'number') {
+    ratios.push(Math.min(1, Math.max(0, day.rating.score / 10)));
+  }
+
+  if (day.hasFood) {
+    const calTarget = Math.max(1, day.calorieGoal.targetCalories);
+    if (day.calorieGoal.mode === 'cut') {
+      const calRatio =
+        day.calories <= calTarget
+          ? 1
+          : Math.max(0, 1 - (day.calories - calTarget) / calTarget);
+      ratios.push(calRatio);
+    } else {
+      ratios.push(Math.min(1, Math.max(0, day.calories / calTarget)));
+    }
+
+    const protTarget = Math.max(1, day.proteinTarget);
+    ratios.push(Math.min(1, Math.max(0, day.protein / protTarget)));
+  }
+
+  if (typeof day.steps === 'number') {
+    const stepTarget = Math.max(1, day.stepTarget);
+    ratios.push(Math.min(1, Math.max(0, day.steps / stepTarget)));
+  }
+
+  if (ratios.length === 0) return null;
+  const avgRatio = ratios.reduce((sum, r) => sum + r, 0) / ratios.length;
+  return Math.min(1, Math.max(0, avgRatio));
+}

@@ -120,4 +120,41 @@ describe('StatsTab Mood chip, Expanded Year modal, and Meal-Slot Split layout', 
     expect(screen.getByText('Dinner')).toBeInTheDocument();
     expect(screen.getByText('Extra / Snacks')).toBeInTheDocument();
   });
+
+  it('hides Month dots legend on Year and Week views and shows continuous progress in Week view', async () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    // Use the 15th of the current month so Week view (anchored to the 15th) includes it
+    const day15 = `${year}-${mm}-15`;
+    const day16 = `${year}-${mm}-16`;
+    const adapter = makeAdapter([], [
+      { date: day15, steps: 7528, note: '', updatedAt: `${day15}T20:00:00Z` },
+      { date: day16, steps: 1252, note: '', updatedAt: `${day16}T20:00:00Z` },
+    ]);
+
+    render(
+      <StorageProvider adapter={adapter}>
+        <StatsTab />
+      </StorageProvider>
+    );
+
+    await waitFor(() => {
+      const yearCell = document.querySelector(`[data-year-date="${day15}"]`);
+      expect(yearCell?.getAttribute('data-status')).toBe('red');
+    });
+
+    // Year view: Month dots legend MUST be hidden
+    expect(screen.queryByText(/Month dots:/i)).not.toBeInTheDocument();
+
+    // Month view: Month dots legend MUST be visible
+    fireEvent.click(screen.getByRole('radio', { name: 'Month' }));
+    expect(screen.getByText(/Month dots:/i)).toBeInTheDocument();
+
+    // Week view: Month dots legend MUST be hidden again, and continuous % shown (75%, 13%)
+    fireEvent.click(screen.getByRole('radio', { name: 'Week' }));
+    expect(screen.queryByText(/Month dots:/i)).not.toBeInTheDocument();
+    expect(screen.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByText('13%')).toBeInTheDocument();
+  });
 });

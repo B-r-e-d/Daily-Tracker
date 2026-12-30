@@ -1,9 +1,10 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Beef, ChevronLeft, ChevronRight, Flame, Footprints, LayoutGrid, Smile } from 'lucide-react';
 import { getAllDatesInYear } from '../../domain/dateUtils';
-import { DEFAULT_GOAL_CONFIG, getMoodColor } from '../../domain/goals';
+import { DEFAULT_GOAL_CONFIG, getMoodColor, getProgressColor } from '../../domain/goals';
 import {
   buildDailyStats,
+  computeContinuousMasterProgress,
   computeMoodCorrelation,
   computeRollingTrend,
   computeStreaksAndHitRate,
@@ -223,7 +224,7 @@ export const StatsTab: React.FC = () => {
         year={year}
         daysByDate={daysByDate}
         orderedYearDays={dailyStats}
-        filterRow={
+        monthLegend={
           metric === 'all' ? (
             <div className="md-label-medium" style={{ color: 'var(--md-sys-color-on-surface-variant)' }}>
               Month dots: Mood · Calories · Protein · Steps (outlined = unlogged)
@@ -232,13 +233,22 @@ export const StatsTab: React.FC = () => {
         }
         getCellGrade={(day) => {
           if (metric === 'all') {
+            const continuousRatio = computeContinuousMasterProgress(day);
             return {
               status: day.masterGrade.status,
               intensity:
                 day.masterGrade.score !== null ? 0.55 + day.masterGrade.score * 0.4 : 0.75,
               shortValue:
-                day.masterGrade.loggedCount > 0 && day.masterGrade.score !== null
-                  ? `${Math.round(day.masterGrade.score * 100)}%`
+                continuousRatio !== null
+                  ? `${Math.round(continuousRatio * 100)}%`
+                  : undefined,
+              weekShortValue:
+                continuousRatio !== null
+                  ? `${Math.round(continuousRatio * 100)}%`
+                  : undefined,
+              weekCustomBg:
+                continuousRatio !== null
+                  ? getProgressColor(continuousRatio).bg
                   : undefined,
               detailLine: formatMasterDetailLine(day),
               dots: [

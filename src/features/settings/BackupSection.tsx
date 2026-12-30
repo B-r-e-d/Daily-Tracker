@@ -1,10 +1,13 @@
 import React, { useRef, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
 import {
+  CheckCircle2,
   Cloud,
   CloudOff,
   Database,
   Download,
   RefreshCw,
+  Share2,
   Sparkles,
   Trash2,
   Unlink,
@@ -15,11 +18,29 @@ import { FilledButton, TextButton, TonalButton } from '../../components/m3/Butto
 import { Dialog } from '../../components/m3/Dialog';
 import { shiftDateKey, todayKey } from '../../domain/dateUtils';
 import type { BackupBundle, MealSlot } from '../../domain/types';
+import {
+  shareNativeBackupFile,
+  writeNativeBackupFile,
+  type NativeExportResult,
+} from '../../native/backupExport';
+import { triggerSuccess } from '../../native/feedback';
 import { useStorage, useSyncController } from '../../storage/StorageContext';
 import type { SyncStatus } from '../../storage/SyncingStorageAdapter';
 
 interface BackupSectionProps {
   onDataChanged: () => void;
+}
+
+function readFileAsText(file: File): Promise<string> {
+  if (typeof file.text === 'function') {
+    return file.text();
+  }
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : '');
+    reader.onerror = () => reject(reader.error ?? new Error('Failed to read file'));
+    reader.readAsText(file);
+  });
 }
 
 function getStatusBadge(
@@ -94,6 +115,9 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
 
   const [includePhotos, setIncludePhotos] = useState(true);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [exportError, setExportError] = useState<string | null>(null);
+  const [exportBusy, setExportBusy] = useState(false);
+  const [lastExport, setLastExport] = useState<NativeExportResult | null>(null);
   const [driveMsg, setDriveMsg] = useState<string | null>(null);
   const [driveBusy, setDriveBusy] = useState(false);
   const [pendingImport, setPendingImport] = useState<BackupBundle | null>(null);
@@ -159,31 +183,78 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
   };
 
   const handleExport = async () => {
-    const bundle = await storage.exportAll(includePhotos);
-    const json = JSON.stringify(bundle, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `daily-tracker-backup-${todayKey()}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setStatusMsg(
-      `Exported ${bundle.meals.length} meals & ${bundle.dayRatings.length} ratings${includePhotos ? ` (+${bundle.photos?.length ?? 0} photos)` : ''}.`
-    );
+    setStatusMsg(null);
+    setExportError(null);
+    setExportBusy(true);
+    try {
+      const bundle = await storage.exportAll(includePhotos);
+      const json = JSON.stringify(bundle, null, 2);
+      const filename = `daily-tracker-backup-${todayKey()}.json`;
+      const summary = `Exported ${bundle.meals.length} meals & ${bundle.dayRatings.length} ratings${includePhotos ? ` (+${bundle.photos?.length ?? 0} photos)` : ''}.`;
+
+      if (Capacitor.isNativePlatform()) {
+        const saved = await writeNativeBackupFile(filename, json);
+        setLastExport(saved);
+        setStatusMsg(summary);
+        triggerSuccess();
+        try {
+          await shareNativeBackupFile(saved);
+        } catch (shareErr) {
+          setExportError(
+            shareErr instanceof Error && shareErr.message
+              ? `Backup saved, but could not open Share sheet: ${shareErr.message}`
+              : 'Backup saved, but could not open the Share sheet. Tap "Share / Save to…" below to retry.'
+          );
+        }
+        return;
+      }
+
+      const blob = new Blob([json], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusMsg(summary);
+      triggerSuccess();
+    } catch (err) {
+      setExportError(
+        err instanceof Error && err.message
+          ? `Export failed: ${err.message}`
+          : 'Could not export backup file. Please check storage permissions and try again.'
+      );
+    } finally {
+      setExportBusy(false);
+    }
+  };
+
+  const handleShareLastExport = async () => {
+    if (!lastExport) return;
+    setExportError(null);
+    try {
+      await shareNativeBackupFile(lastExport);
+    } catch (err) {
+      setExportError(
+        err instanceof Error && err.message
+          ? `Could not share backup: ${err.message}`
+          : 'Could not open Share sheet for this backup file.'
+      );
+    }
   };
 
   const handleFilePick = async (file: File) => {
+    setExportError(null);
     try {
-      const text = await file.text();
+      const text = await readFileAsText(file);
       const parsed = JSON.parse(text) as BackupBundle;
       if (parsed.version !== 1 || !Array.isArray(parsed.meals)) {
-        setStatusMsg('Invalid backup file format.');
+        setExportError('Invalid backup file format.');
         return;
       }
       setPendingImport(parsed);
     } catch {
-      setStatusMsg('Could not read JSON backup file.');
+      setExportError('Could not read JSON backup file.');
     }
   };
 
@@ -191,7 +262,9 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
     if (!pendingImport) return;
     await storage.importAll(pendingImport, mode);
     setPendingImport(null);
+    setExportError(null);
     setStatusMsg(`Backup imported (${mode} mode).`);
+    triggerSuccess();
     onDataChanged();
   };
 
@@ -199,6 +272,8 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
     await storage.clearAll();
     setConfirmClear(false);
     resetSetup();
+    setLastExport(null);
+    setExportError(null);
     setStatusMsg('All local data cleared.');
     onDataChanged();
   };
@@ -414,8 +489,13 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
         </label>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          <FilledButton type="button" icon={<Download size={16} />} onClick={handleExport}>
-            Export Backup (.json)
+          <FilledButton
+            type="button"
+            icon={<Download size={16} />}
+            disabled={exportBusy}
+            onClick={() => void handleExport()}
+          >
+            {exportBusy ? 'Exporting…' : 'Export Backup (.json)'}
           </FilledButton>
           <TonalButton type="button" icon={<Upload size={16} />} onClick={() => fileRef.current?.click()}>
             Import Backup
@@ -423,7 +503,7 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
           <input
             ref={fileRef}
             type="file"
-            accept="application/json,.json"
+            accept=".json,application/json"
             style={{ display: 'none' }}
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -432,6 +512,55 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
             }}
           />
         </div>
+
+        {/* Native Export Success Banner with Share / Save button */}
+        {lastExport && (
+          <div
+            role="status"
+            style={{
+              marginTop: 14,
+              padding: '12px 14px',
+              borderRadius: 14,
+              border: '1px solid var(--md-sys-color-outline-variant)',
+              backgroundColor: 'var(--md-sys-color-surface-container-low)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8 }}>
+              <CheckCircle2
+                size={18}
+                style={{ color: 'var(--semantic-green-strong)', flexShrink: 0, marginTop: 1 }}
+              />
+              <div style={{ minWidth: 0 }}>
+                <div className="md-label-large" style={{ fontWeight: 600 }}>
+                  Backup saved
+                </div>
+                <div
+                  className="md-label-medium"
+                  style={{
+                    color: 'var(--md-sys-color-on-surface-variant)',
+                    wordBreak: 'break-all',
+                    marginTop: 2,
+                  }}
+                >
+                  {lastExport.displayPath}
+                </div>
+              </div>
+            </div>
+            <div>
+              <FilledButton
+                type="button"
+                icon={<Share2 size={16} />}
+                onClick={() => void handleShareLastExport()}
+                style={{ minHeight: 40, padding: '0 16px' }}
+              >
+                Share / Save to…
+              </FilledButton>
+            </div>
+          </div>
+        )}
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 12 }}>
           <TonalButton type="button" icon={<Sparkles size={16} />} onClick={handleSeedDemo}>
@@ -459,6 +588,22 @@ export const BackupSection: React.FC<BackupSectionProps> = ({ onDataChanged }) =
             }}
           >
             {statusMsg}
+          </div>
+        )}
+
+        {exportError && (
+          <div
+            role="alert"
+            className="md-label-medium"
+            style={{
+              marginTop: 12,
+              padding: '10px 12px',
+              borderRadius: 12,
+              backgroundColor: 'var(--md-sys-color-error-container, rgba(186, 26, 26, 0.12))',
+              color: 'var(--md-sys-color-error)',
+            }}
+          >
+            {exportError}
           </div>
         )}
       </Card>

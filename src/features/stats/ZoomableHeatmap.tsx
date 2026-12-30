@@ -23,12 +23,15 @@ interface ZoomableHeatmapProps {
   orderedYearDays: DailyStats[];
   headerExtra?: React.ReactNode;
   filterRow?: React.ReactNode;
+  monthLegend?: React.ReactNode;
   getCellGrade: (day: DailyStats) => {
     status: GradeStatus | null;
     intensity?: number;
     moodScore?: number;
     customBg?: string;
     customFg?: string;
+    weekCustomBg?: string;
+    weekShortValue?: string;
     dimmed?: boolean;
     shortValue?: string;
     detailLine?: string;
@@ -85,6 +88,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
   orderedYearDays,
   headerExtra,
   filterRow,
+  monthLegend,
   getCellGrade,
   onSelectDay,
 }) => {
@@ -196,6 +200,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
         </div>
 
         {filterRow && <div style={{ marginBottom: 12 }}>{filterRow}</div>}
+        {zoom === 'month' && monthLegend && <div style={{ marginBottom: 12 }}>{monthLegend}</div>}
 
         {/* YEAR VIEW */}
         {zoom === 'year' && (
@@ -457,7 +462,7 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                         width: 14,
                         height: 36,
                         borderRadius: 9999,
-                        backgroundColor: resolveCellBg(cell),
+                        backgroundColor: cell.weekCustomBg ?? resolveCellBg(cell),
                         flexShrink: 0,
                       }}
                     />
@@ -469,8 +474,8 @@ export const ZoomableHeatmap: React.FC<ZoomableHeatmapProps> = ({
                         {cell.detailLine || 'Not logged'}
                       </div>
                     </div>
-                    <span className="md-title-medium" style={{ fontWeight: 700 }}>
-                      {cell.shortValue || '—'}
+                    <span className="md-title-medium" style={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                      {cell.weekShortValue ?? cell.shortValue ?? '—'}
                     </span>
                   </button>
                 );
