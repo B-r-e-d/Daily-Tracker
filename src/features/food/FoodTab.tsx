@@ -86,7 +86,7 @@ export const FoodTab: React.FC<FoodTabProps> = ({ date, onDateChange }) => {
   }, [date, commitDelete]);
 
   const loadData = useCallback(async () => {
-    const startRecent = shiftDateKey(date, -14);
+    const startRecent = shiftDateKey(date, -90);
     const [dayMeals, historyMeals, cfg, rating] = await Promise.all([
       storage.getMealsByDate(date),
       storage.getMealsInRange(startRecent, date),

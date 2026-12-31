@@ -12,10 +12,10 @@ interface MealSlotBreakdownCardProps {
 }
 
 const SLOT_STYLE: Record<MealSlot, { label: string; color: string }> = {
-  breakfast: { label: 'Breakfast', color: 'var(--md-sys-color-primary)' },
-  lunch: { label: 'Lunch', color: 'var(--md-sys-color-tertiary)' },
-  dinner: { label: 'Dinner', color: 'var(--md-sys-color-secondary)' },
-  extra: { label: 'Extra / Snacks', color: 'var(--semantic-amber-mid)' },
+  breakfast: { label: 'Breakfast', color: '#38BDF8' },
+  lunch: { label: 'Lunch', color: '#34D399' },
+  dinner: { label: 'Dinner', color: '#FB923C' },
+  extra: { label: 'Extra / Snacks', color: '#FACC15' },
 };
 
 export const MealSlotBreakdownCard: React.FC<MealSlotBreakdownCardProps> = ({ meals }) => {

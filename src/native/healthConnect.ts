@@ -104,14 +104,28 @@ export async function requestHealthPermissions(): Promise<boolean> {
   }
 }
 
-function toLocalDateKey(isoOrDate: string): string | null {
+export function toLocalDateKey(isoOrDate: string): string | null {
   if (/^\d{4}-\d{2}-\d{2}$/.test(isoOrDate)) return isoOrDate;
   const parsed = new Date(isoOrDate);
   if (Number.isNaN(parsed.getTime())) return null;
-  const yyyy = parsed.getUTCFullYear();
-  const mm = String(parsed.getUTCMonth() + 1).padStart(2, '0');
-  const dd = String(parsed.getUTCDate()).padStart(2, '0');
+  const yyyy = parsed.getFullYear();
+  const mm = String(parsed.getMonth() + 1).padStart(2, '0');
+  const dd = String(parsed.getDate()).padStart(2, '0');
   return `${yyyy}-${mm}-${dd}`;
+}
+
+export function toLocalDayStartIso(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return `${dateKey}T00:00:00.000Z`;
+  const [, y, m, d] = match;
+  return new Date(Number(y), Number(m) - 1, Number(d), 0, 0, 0, 0).toISOString();
+}
+
+export function toLocalDayEndIso(dateKey: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateKey);
+  if (!match) return `${dateKey}T23:59:59.999Z`;
+  const [, y, m, d] = match;
+  return new Date(Number(y), Number(m) - 1, Number(d), 23, 59, 59, 999).toISOString();
 }
 
 export async function fetchDailySteps(
@@ -121,8 +135,8 @@ export async function fetchDailySteps(
   const plugin = getHealthPlugin();
   if (!plugin) return {};
 
-  const startIso = `${startDate}T00:00:00.000Z`;
-  const endIso = `${endDate}T23:59:59.999Z`;
+  const startIso = toLocalDayStartIso(startDate);
+  const endIso = toLocalDayEndIso(endDate);
   const totals: Record<string, number> = {};
 
   try {
