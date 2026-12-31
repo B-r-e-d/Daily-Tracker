@@ -21,6 +21,8 @@ interface HealthSample {
   startDate?: string;
   endDate?: string;
   value?: number;
+  sourceId?: string;
+  sourceName?: string;
 }
 
 interface HealthPluginApi {
@@ -140,7 +142,6 @@ export async function fetchDailySteps(
   const totals: Record<string, number> = {};
 
   try {
-    let samples: HealthSample[] = [];
     if (plugin.queryAggregated) {
       const res = await plugin.queryAggregated({
         dataType: 'steps',
@@ -149,26 +150,50 @@ export async function fetchDailySteps(
         bucket: 'day',
         aggregation: 'sum',
       });
-      samples = res?.samples ?? [];
-    } else if (plugin.readSamples) {
+      const samples = res?.samples ?? [];
+      for (const sample of samples) {
+        if (!sample.startDate || typeof sample.value !== 'number' || !Number.isFinite(sample.value)) {
+          continue;
+        }
+        const key = toLocalDateKey(sample.startDate);
+        if (!key || key < startDate || key > endDate) continue;
+        const dailyVal = Math.round(Math.max(0, sample.value));
+        totals[key] = Math.max(totals[key] ?? 0, dailyVal);
+      }
+      return totals;
+    }
+
+    if (plugin.readSamples) {
       const res = await plugin.readSamples({
         dataType: 'steps',
         startDate: startIso,
         endDate: endIso,
         limit: 5000,
       });
-      samples = res?.samples ?? [];
+      const samples = res?.samples ?? [];
+      const perDayBySource: Record<string, Record<string, number>> = {};
+
+      for (const sample of samples) {
+        if (!sample.startDate || typeof sample.value !== 'number' || !Number.isFinite(sample.value)) {
+          continue;
+        }
+        const key = toLocalDateKey(sample.startDate);
+        if (!key || key < startDate || key > endDate) continue;
+        const sourceKey =
+          (sample.sourceId && sample.sourceId.trim()) ||
+          (sample.sourceName && sample.sourceName.trim()) ||
+          '__default__';
+        if (!perDayBySource[key]) perDayBySource[key] = {};
+        perDayBySource[key][sourceKey] =
+          (perDayBySource[key][sourceKey] ?? 0) + Math.max(0, sample.value);
+      }
+
+      for (const [dayKey, sourceTotals] of Object.entries(perDayBySource)) {
+        const bestSourceTotal = Math.max(...Object.values(sourceTotals));
+        totals[dayKey] = Math.round(bestSourceTotal);
+      }
     }
 
-    for (const sample of samples) {
-      if (!sample.startDate || typeof sample.value !== 'number' || !Number.isFinite(sample.value)) {
-        continue;
-      }
-      const key = toLocalDateKey(sample.startDate);
-      if (!key) continue;
-      if (key < startDate || key > endDate) continue;
-      totals[key] = Math.round((totals[key] ?? 0) + Math.max(0, sample.value));
-    }
     return totals;
   } catch {
     return {};
